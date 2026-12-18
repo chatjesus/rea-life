@@ -10,6 +10,7 @@ Inspired by the clean-architecture MCP microkernel of [morluto/rea](https://gith
 [![Paper & REAL-Bench-15](https://img.shields.io/badge/Paper-REAL--Bench--15%20(16%2F16)-00f0ff?style=flat-square)](paper/PAPER_FULL.md)
 [![MIT license](https://img.shields.io/badge/license-MIT-00f0ff?style=flat-square)](LICENSE)
 [![MCP Server](https://img.shields.io/badge/MCP-22%20tools%20hot--cold-18f29c?style=flat-square)](server.json)
+[![Glama MCP Server](https://glama.ai/mcp/servers/chatjesus/rea-life/badges/score.svg)](https://glama.ai/mcp/servers/chatjesus/rea-life)
 [![Node.js](https://img.shields.io/badge/node-%3E%3D20.12-ffb020?style=flat-square)](package.json)
 
 <sub>**English** · [简体中文](docs/readme/README_zh.md) · [Technical Paper & `REAL-Bench-15`](paper/PAPER_FULL.md) · [15 Physical Scenarios](docs/viral-scenarios-atlas.md) · [Architecture](docs/development/architecture.md) · [Security](SECURITY.md)</sub>
@@ -47,7 +48,7 @@ node scripts/real.mjs setup --yes
 npm run mcp:http
 ```
 
-> **Docker & Hugging Face Space**: Run inside an isolated Linux container via [Dockerfile](Dockerfile) / [docker-compose.yml](docker-compose.yml), or deploy a zero-install browser playground via [apps/hf-space/](apps/hf-space/README.md). To reproduce all 16 quantitative benchmark evaluations from our paper, run `npm run benchmark`.
+> **Docker, Hugging Face Space & Glama Directory**: Run inside an isolated Linux container via [Dockerfile](Dockerfile) / [docker-compose.yml](docker-compose.yml), deploy a zero-install browser playground via [apps/hf-space/](apps/hf-space/README.md), or inspect REAL's 22-tool schema, quality score, and [MCP Inspector](https://glama.ai/mcp/inspector) preview on the **[Glama MCP Directory](https://glama.ai/mcp/servers/chatjesus/rea-life)**. To reproduce all 16 quantitative benchmark evaluations from our paper, run `npm run benchmark`.
 
 ---
 
