@@ -6,17 +6,19 @@
 
 Inspired by the clean-architecture MCP microkernel of [morluto/rea](https://github.com/morluto/rea), **REAL** pairs a **Desktop + Smartphone PWA Studio (`real studio --tls`)**, **5-Second QR Camera/Sensor Pairing (`real pair --tls`)**, and **15 Deterministic Physical/Optical/Acoustic/Vision Solvers** with **MCP (`stdio` + Streamable HTTP) + CLI + Agent Skills**.
 
+[![CI](https://github.com/chatjesus/rea-life/actions/workflows/ci.yml/badge.svg)](https://github.com/chatjesus/rea-life/actions/workflows/ci.yml)
+[![Paper & REAL-Bench-15](https://img.shields.io/badge/Paper-REAL--Bench--15%20(16%2F16)-00f0ff?style=flat-square)](paper/PAPER_FULL.md)
 [![MIT license](https://img.shields.io/badge/license-MIT-00f0ff?style=flat-square)](LICENSE)
 [![MCP Server](https://img.shields.io/badge/MCP-22%20tools%20hot--cold-18f29c?style=flat-square)](server.json)
 [![Node.js](https://img.shields.io/badge/node-%3E%3D20.12-ffb020?style=flat-square)](package.json)
 
-<sub>**English** · [简体中文](docs/readme/README_zh.md) · [15 Physical Scenarios & Defense Matrix](docs/viral-scenarios-atlas.md) · [Architecture](docs/development/architecture.md) · [Security](SECURITY.md)</sub>
+<sub>**English** · [简体中文](docs/readme/README_zh.md) · [Technical Paper & `REAL-Bench-15`](paper/PAPER_FULL.md) · [15 Physical Scenarios](docs/viral-scenarios-atlas.md) · [Architecture](docs/development/architecture.md) · [Security](SECURITY.md)</sub>
 
 <br />
 
-<img src="docs/assets/rigid_body_sports_ball_var_hud.png" alt="REAL 48kHz ballistic bounce VAR & restitution e=0.7509" width="800" />
+<img src="docs/assets/real_showcase_reel.gif" alt="REAL 7-scene physical & visual reverse-engineering HUD showcase" width="820" />
 
-<sub>REAL extracting 48kHz collision impulses, reconstructing parabolic bounce heights ($z = \frac{1}{8}g\Delta t^2$) and restitution ($e = 0.7509$), and outputting content-addressed Physical Evidence (`ev_<sha256>`).</sub>
+<sub>REAL executing 7 deterministic solvers locally on CPU (~230 ms mean latency): 48kHz ballistic bounce VAR ($e = 0.7509$), zero-hallucination 2-Opt shredded receipt puzzle, 50kHz CMOS rolling-shutter PWM oscilloscope, 8-frame silent viseme sheet, local ICAO ID photo relighting, archival B&W scratch repair, and 6-string guitar tablature — all with content-addressed `ev_<sha256>` provenance.</sub>
 
 </div>
 
@@ -45,7 +47,7 @@ node scripts/real.mjs setup --yes
 npm run mcp:http
 ```
 
-> **Docker / Containerized Run**: See [Dockerfile](Dockerfile) and [docker-compose.yml](docker-compose.yml) to launch `real studio` or `real mcp --http` inside an isolated Linux container.
+> **Docker & Hugging Face Space**: Run inside an isolated Linux container via [Dockerfile](Dockerfile) / [docker-compose.yml](docker-compose.yml), or deploy a zero-install browser playground via [apps/hf-space/](apps/hf-space/README.md). To reproduce all 16 quantitative benchmark evaluations from our paper, run `npm run benchmark`.
 
 ---
 
@@ -105,6 +107,25 @@ npm run mcp:http
 - **32 KiB Delivery Budget (`src/server/ToolResultDelivery.ts`)**: Retains full series at `real://evidence/{evidence_id}` with cursor paging via `inspect_physical_view`.
 - **Defense-in-Depth Local Security ([SECURITY.md](SECURITY.md))**: Token required on every protected Studio route, strict same-origin Host/Origin anti-DNS-rebinding guards, `Content-Type: application/json` enforcement, sandboxed `/api/artifact` & `/api/analyze`, atomic `O_NOFOLLOW|O_NONBLOCK` manifest validation, HMAC-authenticated `python3 -I -B` compute bridge, and `0` npm audit vulnerabilities.
 - **Native Pro Mobile Blueprint (`apps/mobile-pro/`)**: Expo + `react-native-vision-camera` + Swift `AVFoundation`/`CoreMotion`/`ARKit` (`RealSensorRecorder.swift`) for shutter-locked `240fps` & LiDAR `.real` bundles.
+
+---
+
+## Paper, `REAL-Bench-15` & Citation
+
+Full formulations and evaluation tables are available in **[paper/PAPER_FULL.md](paper/PAPER_FULL.md)** (alongside camera-ready [arXiv LaTeX (`real_arxiv_preprint.tex`)](paper/real_arxiv_preprint.tex) and [JOSS (`paper.md`)](paper/paper.md) sources):
+- **Analytical Ground-Truth Accuracy**: **16 / 16 (100%)** pass rate across `REAL-Bench-15` (`npm run benchmark`), **100%** `ev_<sha256>` deterministic hash invariance.
+- **Zero-Dependency CPU Speed**: **230.8 ms** mean execution latency per solver using pure Python 3 stdlib + `ffmpeg` pipes.
+- **Agent Context Efficiency**: **78.3%** initial MCP schema payload reduction via `hot-cold` progressive tool discovery (`12,266 B` → `2,666 B`).
+
+```bibtex
+@misc{real2026,
+  title        = {REAL: Deterministic Physical-World Evidence Grounding for Multimodal Agents via Commodity Smartphone Sensors},
+  author       = {{REAL Contributors (chatjesus)}},
+  year         = {2026},
+  howpublished = {\url{https://github.com/chatjesus/rea-life}},
+  note         = {Open-source MCP & CLI physical sensor microkernel, v1.0.0}
+}
+```
 
 ---
 

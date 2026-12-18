@@ -1,0 +1,27 @@
+cff-version: 1.2.0
+title: "REAL (rea-life): Deterministic Physical-World Evidence Grounding for Multimodal Agents via Commodity Smartphone Sensors"
+message: "If you use REAL (rea-life) or REAL-Bench-15 in your research or agent systems, please cite it using the metadata below."
+type: software
+authors:
+  - alias: "chatjesus"
+    name: "REAL Contributors"
+repository-code: "https://github.com/chatjesus/rea-life"
+url: "https://github.com/chatjesus/rea-life"
+license: MIT
+version: "1.0.0"
+date-released: "2026-12-18"
+keywords:
+  - physical-ai
+  - multimodal-agents
+  - model-context-protocol
+  - rolling-shutter
+  - computational-photography
+  - acoustic-sensing
+  - reproducible-evidence
+preferred-citation:
+  type: report
+  title: "REAL: Deterministic Physical-World Evidence Grounding for Multimodal Agents via Commodity Smartphone Sensors"
+  authors:
+    - name: "REAL Contributors (chatjesus)"
+  year: 2026
+  url: "https://github.com/chatjesus/rea-life/blob/main/paper/PAPER_FULL.md"

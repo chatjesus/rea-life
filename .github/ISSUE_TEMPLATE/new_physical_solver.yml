@@ -1,0 +1,25 @@
+name: Propose a New Physical / Optical / Acoustic Solver
+description: Suggest a new deterministic smartphone-sensor solver for the REAL catalog
+labels: ["enhancement", "new-solver"]
+body:
+  - type: input
+    id: tool_name
+    attributes:
+      label: Proposed tool name (snake_case)
+      placeholder: "measure_room_rt60_reverb"
+    validations:
+      required: true
+  - type: textarea
+    id: physics
+    attributes:
+      label: Physical principle & sensor inputs
+      description: Describe the deterministic equation/algorithm, required smartphone streams (camera, 48kHz PCM, 200Hz IMU, LiDAR), SI units, and uncertainty bounds (±).
+    validations:
+      required: true
+  - type: textarea
+    id: benchmark
+    attributes:
+      label: Synthetic ground-truth benchmark idea
+      description: How can `scripts/generate-examples.py` synthesize a ground-truth test case for automated CI verification?
+    validations:
+      required: true

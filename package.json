@@ -64,6 +64,7 @@
     "prepack": "rm -rf dist && npm run build",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "benchmark": "node scripts/run-benchmark.mjs",
     "examples": "python3 scripts/generate-examples.py",
     "doctor": "node scripts/real.mjs doctor",
     "catalog": "node scripts/real.mjs catalog",

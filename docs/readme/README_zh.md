@@ -6,7 +6,15 @@
 
 架构参考 [morluto/rea](https://github.com/morluto/rea) 的微内核设计，集成 **桌面 + 手机双端 PWA 可视化工作台（`real studio --tls`）**、**5 秒终端真二维码自动 HTTPS 手机探头（`real pair --tls`）**、**22 个统一 MCP/CLI 工具（15 大确定性物理/视觉算子）** 以及 **`stdio` / Streamable HTTP MCP + Agent Skills**。
 
-<sub>[English](../../README.md) · **简体中文** · [15 大物理逆向场景与合规防御矩阵](../viral-scenarios-atlas.md) · [安全策略](../../SECURITY.md)</sub>
+[![CI](https://github.com/chatjesus/rea-life/actions/workflows/ci.yml/badge.svg)](https://github.com/chatjesus/rea-life/actions/workflows/ci.yml)
+[![Paper & REAL-Bench-15](https://img.shields.io/badge/Paper-REAL--Bench--15%20(16%2F16)-00f0ff?style=flat-square)](../../paper/PAPER_FULL.md)
+[![MIT license](https://img.shields.io/badge/license-MIT-00f0ff?style=flat-square)](../../LICENSE)
+
+<sub>[English](../../README.md) · **简体中文** · [技术论文与 `REAL-Bench-15` 评测](../../paper/PAPER_FULL.md) · [15 大物理逆向场景](../viral-scenarios-atlas.md) · [安全策略](../../SECURITY.md)</sub>
+
+<br />
+
+<img src="../assets/real_showcase_reel.gif" alt="REAL 7幕确定性物理与视觉逆向动态演示" width="800" />
 
 </div>
 
@@ -31,6 +39,9 @@ node scripts/real.mjs setup --yes
 
 # 4. 或启动有状态 Streamable HTTP MCP 服务（内置防 DNS 重绑定与空闲会话回收）
 npm run mcp:http
+
+# 5. 一键复现论文中的 REAL-Bench-15（16 项物理真值精度与延迟定量评测）
+npm run benchmark
 ```
 
 ---

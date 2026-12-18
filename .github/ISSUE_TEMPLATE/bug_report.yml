@@ -1,0 +1,27 @@
+name: Bug Report
+description: Report a reproducible defect in a physical solver, MCP server, CLI, or REAL Studio
+labels: ["bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Concise description of the observed issue vs. expected physical or protocol behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Exact reproduction command
+      description: Paste the `real <command>` or MCP call (do not upload personal or third-party private media).
+      placeholder: |
+        node scripts/real.mjs mcp doctor --json
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Environment (OS, Node.js, Python, FFmpeg)
+      placeholder: "macOS / Ubuntu 24.04, Node v22.x, Python 3.13, FFmpeg 7.x"
+    validations:
+      required: true
