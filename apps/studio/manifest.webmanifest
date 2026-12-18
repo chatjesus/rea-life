@@ -1,0 +1,10 @@
+{
+  "name": "REAL — Reverse Engineer Anything in Life",
+  "short_name": "REAL Probe",
+  "description": "Local-first physical-world sensor & optics studio using smartphone camera, 48kHz audio, 200Hz IMU & LiDAR.",
+  "start_url": "/studio",
+  "display": "standalone",
+  "background_color": "#070b10",
+  "theme_color": "#00f0ff",
+  "orientation": "portrait-primary"
+}

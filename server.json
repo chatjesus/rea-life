@@ -1,0 +1,30 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.chatjesus/rea-life",
+  "title": "REAL (Rea-Life)",
+  "description": "Reverse engineer anything in physical life using your smartphone camera, 48kHz audio, 200Hz IMU, and LiDAR via one CLI and MCP server.",
+  "websiteUrl": "https://github.com/chatjesus/rea-life",
+  "repository": {
+    "url": "https://github.com/chatjesus/rea-life",
+    "source": "github"
+  },
+  "version": "1.0.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "registryBaseUrl": "https://registry.npmjs.org",
+      "identifier": "rea-life",
+      "version": "1.0.0",
+      "runtimeHint": "npx",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "mcp"
+        }
+      ]
+    }
+  ]
+}

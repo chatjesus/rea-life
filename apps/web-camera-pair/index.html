@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>REAL // Smartphone Physical Sensor Probe</title>
+  <style>
+    :root {
+      --bg: #070b10;
+      --panel: rgba(12, 20, 30, 0.86);
+      --cyan: #00f0ff;
+      --amber: #ffb020;
+      --green: #18f29c;
+      --red: #ff4466;
+      --text: #e6f4ff;
+      --muted: #7f9bb3;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      padding: 12px;
+      gap: 12px;
+    }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 14px;
+      background: var(--panel);
+      border: 1px solid rgba(0, 240, 255, 0.35);
+      border-radius: 10px;
+    }
+    .brand { font-weight: 800; letter-spacing: 1px; color: var(--cyan); font-size: 14px; }
+    .badge {
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 99px;
+      background: rgba(24, 242, 156, 0.15);
+      color: var(--green);
+      border: 1px solid var(--green);
+    }
+    .viewport-card {
+      position: relative;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #030609;
+      border: 1px solid rgba(0, 240, 255, 0.3);
+      aspect-ratio: 9 / 12;
+      max-height: 52dvh;
+      width: 100%;
+    }
+    video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    canvas#hud {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    .preset-bar {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 10px;
+      scroll-padding: 0 12px;
+    }
+    @media (min-width: 720px) {
+      .preset-bar { flex-wrap: wrap; overflow-x: visible; padding-bottom: 2px; }
+    }
+    .preset-btn {
+      flex: 0 0 auto;
+      background: rgba(0, 240, 255, 0.08);
+      color: var(--muted);
+      border: 1px solid rgba(0, 240, 255, 0.2);
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-size: 11px;
+      font-family: inherit;
+      cursor: pointer;
+    }
+    .preset-btn.active {
+      background: rgba(0, 240, 255, 0.22);
+      color: var(--cyan);
+      border-color: var(--cyan);
+      font-weight: 700;
+    }
+    .telemetry {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .metric {
+      background: var(--panel);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    .metric .label { font-size: 10px; color: var(--muted); }
+    .metric .val { font-size: 13px; color: var(--cyan); margin-top: 3px; font-weight: 700; }
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    button.action {
+      padding: 13px 12px;
+      border-radius: 10px;
+      font-family: inherit;
+      font-weight: 800;
+      font-size: 13px;
+      cursor: pointer;
+      border: none;
+    }
+    .btn-primary {
+      background: var(--cyan);
+      color: #031018;
+    }
+    .btn-record {
+      background: rgba(255, 68, 102, 0.2);
+      color: var(--red);
+      border: 1px solid var(--red) !important;
+    }
+    .btn-record.recording {
+      background: var(--red);
+      color: #fff;
+    }
+    .native-fallback {
+      background: var(--panel);
+      border: 1px dashed rgba(0, 240, 255, 0.4);
+      border-radius: 10px;
+      padding: 11px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--text);
+    }
+    .native-fallback label {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 9px 14px;
+      background: rgba(0, 240, 255, 0.16);
+      border: 1px solid var(--cyan);
+      color: var(--cyan);
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    input[type="file"] { display: none; }
+    #log {
+      font-size: 11px;
+      color: var(--green);
+      background: rgba(0,0,0,0.45);
+      padding: 8px 10px;
+      border-radius: 8px;
+      min-height: 34px;
+      word-break: break-all;
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand">REAL // SENSOR PROBE v1.0.0</div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <a id="studio-link" href="/studio" style="color:var(--cyan);font-size:11px;text-decoration:none;border:1px solid rgba(0,240,255,0.35);padding:3px 8px;border-radius:99px;">STUDIO</a>
+      <div id="conn-badge" class="badge">PAIRING...</div>
+    </div>
+  </div>
+
+  <div class="preset-bar" id="presets">
+    <button class="preset-btn active" data-preset="kinematics">01 CARD / DICE 240FPS</button>
+    <button class="preset-btn" data-preset="lip">02 LIP VISEMES</button>
+    <button class="preset-btn" data-preset="id_photo">03 STUDIO ID PHOTO</button>
+    <button class="preset-btn" data-preset="bw_restore">04 ARCHIVAL B&amp;W</button>
+    <button class="preset-btn" data-preset="shred">05 SHRED / UNWARP</button>
+    <button class="preset-btn" data-preset="rolling">06 30kHz PWM SCOPE</button>
+    <button class="preset-btn" data-preset="rppg">07 RPPG HEART PULSE</button>
+    <button class="preset-btn" data-preset="pen">08 SMART-PEN BARREL</button>
+    <button class="preset-btn" data-preset="privacy">09 PRIVACY SHIELD</button>
+  </div>
+
+  <div class="viewport-card">
+    <video id="cam" autoplay playsinline muted></video>
+    <canvas id="hud"></canvas>
+  </div>
+
+  <div class="telemetry">
+    <div class="metric">
+      <div class="label">IMU TILT / LEVEL</div>
+      <div class="val" id="imu-val">0.0° / 0.0°</div>
+    </div>
+    <div class="metric">
+      <div class="label">48kHz PCM PEAKS</div>
+      <div class="val" id="audio-val">READY</div>
+    </div>
+    <div class="metric">
+      <div class="label">IMU SAMPLES</div>
+      <div class="val" id="count-val">0</div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="action btn-primary" id="btn-init">1. ARM SENSORS</button>
+    <button class="action btn-record" id="btn-rec">2. RECORD &amp; BEAM .REAL</button>
+  </div>
+
+  <div class="native-fallback">
+    <div>iOS/Android Native 240fps Slow-Mo / 4K Macro Direct Beam (Works over HTTP LAN without TLS):</div>
+    <label for="native-file">LAUNCH NATIVE OS CAMERA &amp; BEAM</label>
+    <input id="native-file" type="file" accept="video/*,image/*" capture="environment" />
+  </div>
+
+  <div id="log">Ready. Tap [1. ARM SENSORS] or [LAUNCH NATIVE OS CAMERA] to beam a .real bundle to your AI agent.</div>
+
+  <script>
+    const params = new URLSearchParams(location.search);
+    const token = params.get("token") || "";
+    document.getElementById("studio-link").href = token ? `/studio?token=${encodeURIComponent(token)}` : "/studio";
+    const badge = document.getElementById("conn-badge");
+    const logEl = document.getElementById("log");
+    const videoEl = document.getElementById("cam");
+    const hud = document.getElementById("hud");
+    const ctx = hud.getContext("2d");
+
+    let activePreset = "kinematics";
+    let imuBuffer = [];
+    let recording = false;
+    let mediaStream = null;
+    let mediaRecorder = null;
+    let videoChunks = [];
+    let audioCtx = null;
+    let pcmChunks = [];
+    let latestTilt = { beta: 0, gamma: 0 };
+    let agentOverlay = null;
+
+    const log = (msg) => { logEl.textContent = msg; };
+
+    document.querySelectorAll(".preset-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".preset-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        activePreset = btn.dataset.preset;
+      });
+    });
+
+    const wsProto = location.protocol === "https:" ? "wss:" : "ws:";
+    const ws = new WebSocket(`${wsProto}//${location.host}/ws?token=${encodeURIComponent(token)}`);
+    ws.onopen = () => { badge.textContent = "AGENT LINKED"; };
+    ws.onclose = () => { badge.textContent = "OFFLINE"; badge.style.color = "#ff4466"; };
+    ws.onmessage = (ev) => {
+      try {
+        const msg = JSON.parse(ev.data);
+        if (msg.type === "hud_overlay") {
+          agentOverlay = msg.payload;
+          log("Received live Cyan HUD Evidence overlay from AI Agent.");
+        }
+      } catch {}
+    };
+
+    const drawHud = () => {
+      const w = (hud.width = hud.clientWidth * devicePixelRatio);
+      const h = (hud.height = hud.clientHeight * devicePixelRatio);
+      ctx.clearRect(0, 0, w, h);
+
+      ctx.strokeStyle = "rgba(0, 240, 255, 0.45)";
+      ctx.lineWidth = 2;
+      const cx = w / 2, cy = h / 2;
+      ctx.beginPath();
+      ctx.moveTo(cx - 40, cy); ctx.lineTo(cx + 40, cy);
+      ctx.moveTo(cx, cy - 40); ctx.lineTo(cx, cy + 40);
+      ctx.stroke();
+
+      const dx = Math.max(-60, Math.min(60, latestTilt.gamma * 1.5));
+      const dy = Math.max(-60, Math.min(60, latestTilt.beta * 1.5));
+      ctx.beginPath();
+      ctx.arc(cx + dx, cy + dy, 14, 0, Math.PI * 2);
+      ctx.strokeStyle = Math.hypot(dx, dy) < 8 ? "#18f29c" : "#00f0ff";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      if (agentOverlay && Array.isArray(agentOverlay.points)) {
+        ctx.strokeStyle = "#00f0ff";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        agentOverlay.points.forEach((pt, idx) => {
+          const px = pt[0] * w, py = pt[1] * h;
+          if (idx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        });
+        ctx.stroke();
+      }
+      requestAnimationFrame(drawHud);
+    };
+    requestAnimationFrame(drawHud);
+
+    const startImu = async () => {
+      if (typeof DeviceMotionEvent !== "undefined" && typeof DeviceMotionEvent.requestPermission === "function") {
+        try { await DeviceMotionEvent.requestPermission(); } catch {}
+      }
+      window.addEventListener("deviceorientation", (e) => {
+        latestTilt = { beta: e.beta || 0, gamma: e.gamma || 0 };
+        document.getElementById("imu-val").textContent =
+          `${latestTilt.beta.toFixed(1)}° / ${latestTilt.gamma.toFixed(1)}°`;
+      });
+      window.addEventListener("devicemotion", (e) => {
+        if (!recording) return;
+        imuBuffer.push({
+          t_ms: performance.now(),
+          ax: e.accelerationIncludingGravity?.x ?? 0,
+          ay: e.accelerationIncludingGravity?.y ?? 0,
+          az: e.accelerationIncludingGravity?.z ?? 0,
+          gx: e.rotationRate?.alpha ?? 0,
+          gy: e.rotationRate?.beta ?? 0,
+          gz: e.rotationRate?.gamma ?? 0,
+        });
+        document.getElementById("count-val").textContent = String(imuBuffer.length);
+      });
+    };
+
+    document.getElementById("btn-init").addEventListener("click", async () => {
+      await startImu();
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        log("Browser gated inline camera over plain HTTP. Use [LAUNCH NATIVE OS CAMERA] below for full 240fps/4K quality!");
+        return;
+      }
+      try {
+        mediaStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 60 } },
+          audio: { sampleRate: 48000, channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+        });
+        videoEl.srcObject = mediaStream;
+        log("Camera + 48kHz raw mic + IMU armed. Tap [2. RECORD & BEAM .REAL] to capture.");
+      } catch (err) {
+        log("Inline camera unavailable (" + err.message + "). Use [LAUNCH NATIVE OS CAMERA] below!");
+      }
+    });
+
+    const encodeWav48k = (floatSamples, sampleRate) => {
+      const buffer = new ArrayBuffer(44 + floatSamples.length * 2);
+      const view = new DataView(buffer);
+      const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
+      writeStr(0, "RIFF");
+      view.setUint32(4, 36 + floatSamples.length * 2, true);
+      writeStr(8, "WAVEfmt ");
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, 1, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * 2, true);
+      view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true);
+      writeStr(36, "data");
+      view.setUint32(40, floatSamples.length * 2, true);
+      for (let i = 0; i < floatSamples.length; i++) {
+        const s = Math.max(-1, Math.min(1, floatSamples[i]));
+        view.setInt16(44 + i * 2, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+      }
+      let bin = "";
+      const bytes = new Uint8Array(buffer);
+      for (let i = 0; i < bytes.length; i += 8192) {
+        bin += String.fromCharCode(...bytes.subarray(i, i + 8192));
+      }
+      return btoa(bin);
+    };
+
+    const blobToBase64 = (blob) =>
+      new Promise((res) => {
+        const r = new FileReader();
+        r.onloadend = () => res(String(r.result).split(",")[1] || "");
+        r.readAsDataURL(blob);
+      });
+
+    document.getElementById("btn-rec").addEventListener("click", async (e) => {
+      const btn = e.currentTarget;
+      if (!mediaStream) {
+        log("Tap [1. ARM SENSORS] first, or use [LAUNCH NATIVE OS CAMERA] below.");
+        return;
+      }
+      if (!recording) {
+        recording = true;
+        imuBuffer = [];
+        videoChunks = [];
+        pcmChunks = [];
+        btn.classList.add("recording");
+        btn.textContent = "STOP & BEAM .REAL";
+
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 48000 });
+        const src = audioCtx.createMediaStreamSource(mediaStream);
+        const proc = audioCtx.createScriptProcessor(4096, 1, 1);
+        proc.onaudioprocess = (ev) => {
+          if (!recording) return;
+          const ch = ev.inputBuffer.getChannelData(0);
+          pcmChunks.push(new Float32Array(ch));
+          let peak = 0;
+          for (let i = 0; i < ch.length; i++) if (Math.abs(ch[i]) > peak) peak = Math.abs(ch[i]);
+          document.getElementById("audio-val").textContent = (peak * 100).toFixed(0) + "% PK";
+        };
+        src.connect(proc);
+        proc.connect(audioCtx.destination);
+
+        mediaRecorder = new MediaRecorder(mediaStream);
+        mediaRecorder.ondataavailable = (ev) => { if (ev.data.size > 0) videoChunks.push(ev.data); };
+        mediaRecorder.start(200);
+        log("Recording physical event (" + activePreset + ")...");
+      } else {
+        recording = false;
+        btn.classList.remove("recording");
+        btn.textContent = "UPLOADING...";
+        await new Promise((res) => { mediaRecorder.onstop = res; mediaRecorder.stop(); });
+        const sr = audioCtx ? audioCtx.sampleRate : 48000;
+        if (audioCtx) await audioCtx.close();
+
+        const totalSamples = pcmChunks.reduce((acc, c) => acc + c.length, 0);
+        const merged = new Float32Array(totalSamples);
+        let off = 0;
+        for (const c of pcmChunks) { merged.set(c, off); off += c.length; }
+
+        const videoBlob = new Blob(videoChunks, { type: "video/webm" });
+        const snap = document.createElement("canvas");
+        snap.width = videoEl.videoWidth || 1280;
+        snap.height = videoEl.videoHeight || 720;
+        snap.getContext("2d").drawImage(videoEl, 0, 0);
+        const imagePngBase64 = snap.toDataURL("image/png").split(",")[1];
+
+        const resp = await fetch(`/api/upload-bundle?token=${encodeURIComponent(token)}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            device_model: navigator.platform || "Mobile Web Probe",
+            user_agent: navigator.userAgent,
+            video_base64: await blobToBase64(videoBlob),
+            video_ext: "webm",
+            audio_wav_base64: encodeWav48k(merged, sr),
+            image_png_base64: imagePngBase64,
+            imu_samples: imuBuffer,
+            notes: `preset=${activePreset}`,
+          }),
+        }).then((r) => r.json());
+
+        btn.textContent = "2. RECORD & BEAM .REAL";
+        log(resp.ok ? `Beamed .real bundle: ${resp.bundle_id}` : `Error: ${resp.error}`);
+      }
+    });
+
+    document.getElementById("native-file").addEventListener("change", async (ev) => {
+      const file = ev.target.files?.[0];
+      if (!file) return;
+      log(`Uploading native capture ${file.name} (${(file.size / 1048576).toFixed(2)} MiB)...`);
+      const b64 = await blobToBase64(file);
+      const isImg = file.type.startsWith("image/");
+      const imgExt = file.type.includes("jpeg") || file.type.includes("jpg") ? "jpg" : (file.type.includes("webp") ? "webp" : "png");
+      const resp = await fetch(`/api/upload-bundle?token=${encodeURIComponent(token)}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          device_model: "Native Mobile Camera",
+          user_agent: navigator.userAgent,
+          ...(isImg ? { image_base64: b64, image_ext: imgExt } : { video_base64: b64, video_ext: "mp4" }),
+          imu_samples: imuBuffer,
+          notes: `native_file=${file.name};preset=${activePreset}`,
+        }),
+      }).then((r) => r.json());
+      log(resp.ok ? `Beamed native .real bundle: ${resp.bundle_id}` : `Upload failed: ${resp.error}`);
+    });
+  </script>
+</body>
+</html>

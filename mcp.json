@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "rea-life": {
+      "command": "npx",
+      "args": ["-y", "rea-life@1.0.0", "mcp"]
+    }
+  }
+}

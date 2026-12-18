@@ -1,0 +1,91 @@
+{
+  "name": "rea-life",
+  "mcpName": "io.github.chatjesus/rea-life",
+  "version": "1.0.0",
+  "description": "REAL (Reverse Engineer Anything in Life): Turn your smartphone camera & sensors into a physical-world reverse-engineering engine for AI agents via one CLI and MCP server.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/chatjesus/rea-life.git"
+  },
+  "homepage": "https://github.com/chatjesus/rea-life#readme",
+  "keywords": [
+    "reverse-engineering",
+    "physical-ai",
+    "smartphone-camera",
+    "computer-vision",
+    "acoustics",
+    "rolling-shutter",
+    "lidar",
+    "imu",
+    "mcp-server",
+    "model-context-protocol",
+    "agents",
+    "agent-skills",
+    "cli",
+    "forensics",
+    "rea-life",
+    "real"
+  ],
+  "type": "module",
+  "bin": {
+    "real": "scripts/real.mjs",
+    "rea-life": "scripts/real.mjs"
+  },
+  "files": [
+    "dist/**/*.js",
+    "dist/**/*.d.ts",
+    "dist/**/*.js.map",
+    "scripts/real.mjs",
+    "scripts/plugin-mcp-launcher.mjs",
+    "scripts/generate-examples.py",
+    "bridge/*.py",
+    "apps/web-camera-pair/index.html",
+    "apps/studio/index.html",
+    "apps/studio/manifest.webmanifest",
+    ".agents/skills/reverse-engineer-life/SKILL.md",
+    ".agents/plugins/marketplace.json",
+    ".claude-plugin/plugin.json",
+    ".codex-plugin/plugin.json",
+    ".codex-plugin/mcp.json",
+    ".cursor-plugin/plugin.json",
+    "mcp.json",
+    "server.json",
+    "README.md",
+    "DISCLAIMER.md",
+    "SECURITY.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20.12.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "prepack": "rm -rf dist && npm run build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "examples": "python3 scripts/generate-examples.py",
+    "doctor": "node scripts/real.mjs doctor",
+    "catalog": "node scripts/real.mjs catalog",
+    "mcp:doctor": "node scripts/real.mjs mcp doctor",
+    "mcp:http": "node scripts/real.mjs mcp --http",
+    "pair": "node scripts/real.mjs pair",
+    "pair:tls": "node scripts/real.mjs pair --tls",
+    "studio": "node scripts/real.mjs studio",
+    "studio:tls": "node scripts/real.mjs studio --tls"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.0",
+    "qrcode": "^1.5.4",
+    "ws": "^8.18.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.10",
+    "@types/qrcode": "^1.5.6",
+    "@types/ws": "^8.18.0",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.2",
+    "vitest": "^5.1.2"
+  }
+}

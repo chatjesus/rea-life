@@ -1,0 +1,6 @@
+bridge/__pycache__/
+*.pyc
+.real-captures/
+.real-sessions/
+.real-tls/
+*.tgz

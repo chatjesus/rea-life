@@ -1,0 +1,26 @@
+services:
+  real-studio:
+    build: .
+    container_name: rea-life-studio
+    command: ["studio", "--port", "8788"]
+    ports:
+      - "8788:8788"
+    volumes:
+      - real_captures:/app/.real-captures
+      - real_sessions:/app/.real-sessions
+    restart: unless-stopped
+
+  real-mcp-http:
+    build: .
+    container_name: rea-life-mcp-http
+    command: ["mcp", "--http", "--host", "0.0.0.0", "--port", "8790"]
+    environment:
+      # DNS-rebinding protection: only these Host/Origin hostnames (plus loopback) are accepted.
+      REAL_MCP_ALLOWED_HOSTS: "localhost,127.0.0.1,real-mcp-http"
+    ports:
+      - "127.0.0.1:8790:8790"
+    restart: unless-stopped
+
+volumes:
+  real_captures:
+  real_sessions:

@@ -1,0 +1,21 @@
+{
+  "expo": {
+    "name": "REAL Sensor Probe",
+    "slug": "rea-life-mobile-pro",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "ios": {
+      "bundleIdentifier": "io.github.chatjesus.realprobe",
+      "infoPlist": {
+        "NSCameraUsageDescription": "REAL records high-FPS shutter-locked video for physical reverse engineering.",
+        "NSMicrophoneUsageDescription": "REAL records uncompressed 48kHz PCM audio to align physical impact impulses.",
+        "NSMotionUsageDescription": "REAL records 200Hz gyroscope & accelerometer data for gravity calibration and optical motion deblurring."
+      }
+    },
+    "android": {
+      "package": "io.github.chatjesus.realprobe",
+      "permissions": ["CAMERA", "RECORD_AUDIO"]
+    }
+  }
+}

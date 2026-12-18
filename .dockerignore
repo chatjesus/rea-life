@@ -1,0 +1,9 @@
+node_modules
+dist
+.git
+.real-captures
+.real-sessions
+.real-tls
+bridge/__pycache__
+*.pyc
+*.tgz

@@ -1,0 +1,25 @@
+{
+  "format": "rea-life.bundle/v1",
+  "bundle_id": "sample_phone_capture",
+  "created_at": "2026-12-17T00:00:00.000Z",
+  "device": {
+    "model": "iPhone 17 Pro Reference Fixture",
+    "platform": "ios"
+  },
+  "streams": {
+    "video_file": null,
+    "audio_file": "audio.wav",
+    "image_file": "frame.png",
+    "imu_ndjson_file": "imu.ndjson",
+    "depth_dir": null
+  },
+  "camera": {
+    "fx": 1450.0,
+    "fy": 1450.0,
+    "cx": 320.0,
+    "cy": 370.0,
+    "rolling_shutter_readout_ms": 14.8,
+    "shutter_exposure_ms": 0.5
+  },
+  "notes": "Reference multi-sensor .real bundle (480Hz PWM frame + 156Hz tap audio + 200Hz IMU)"
+}

@@ -1,0 +1,25 @@
+{
+  "name": "rea-life",
+  "version": "1.0.0",
+  "description": "Reverse engineer physical-world reality with smartphone cameras, sensors, and deterministic physics bridges.",
+  "author": {
+    "name": "rea-life contributors"
+  },
+  "license": "MIT",
+  "keywords": [
+    "reverse-engineering",
+    "physical-ai",
+    "smartphone-camera",
+    "mcp-server"
+  ],
+  "skills": "./.agents/skills",
+  "mcpServers": {
+    "rea-life": {
+      "command": "node",
+      "args": [
+        "${CLAUDE_PLUGIN_ROOT}/scripts/plugin-mcp-launcher.mjs",
+        "1.0.0"
+      ]
+    }
+  }
+}

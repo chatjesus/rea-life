@@ -1,0 +1,26 @@
+{
+  "name": "rea-life",
+  "version": "1.0.0",
+  "description": "REAL: Reverse engineer physical-world reality with your smartphone camera & AI agents.",
+  "license": "MIT",
+  "keywords": [
+    "reverse-engineering",
+    "physical-ai",
+    "smartphone-camera",
+    "mcp-server"
+  ],
+  "skills": "./.agents/skills",
+  "mcpServers": "./.codex-plugin/mcp.json",
+  "interface": {
+    "displayName": "REAL (Rea-Life)",
+    "shortDescription": "Reverse engineer physical reality",
+    "longDescription": "Turn your smartphone camera, 48kHz audio, 200Hz IMU, and LiDAR into a deterministic physical-world decompiler for AI agents.",
+    "category": "Developer Tools",
+    "capabilities": ["Interactive", "Read", "Write"],
+    "defaultPrompt": [
+      "Use REAL to track which position the selected playing card landed at in this shuffle video.",
+      "Use REAL to reassemble this photo of shredded receipt strips.",
+      "Use REAL to measure the PWM flicker Hz of my screen from this camera shot."
+    ]
+  }
+}

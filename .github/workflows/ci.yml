@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - name: Install FFmpeg & Python 3
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg python3 openssl
+      - name: Install dependencies
+        run: npm ci
+      - name: Generate physical benchmark fixtures
+        run: python3 scripts/generate-examples.py
+      - name: Typecheck & Build
+        run: npm run typecheck && npm run build
+      - name: Run Vitest physical & MCP test suite
+        run: npm test
+      - name: Run production stdio MCP doctor
+        run: node scripts/real.mjs mcp doctor --json
+      - name: Verify clean npm package tarball
+        run: |
+          PACK_LIST=$(npm pack --dry-run 2>&1)
+          echo "$PACK_LIST"
+          echo "$PACK_LIST" | grep -q "dist/main.js"
+          echo "$PACK_LIST" | grep -q "bridge/engine.py"
+          ! echo "$PACK_LIST" | grep -q "__pycache__"
+          ! echo "$PACK_LIST" | grep -q ".real-sessions"

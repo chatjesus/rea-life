@@ -1,0 +1,20 @@
+{
+  "name": "rea-life-mobile-pro",
+  "version": "1.0.0",
+  "private": true,
+  "main": "node_modules/expo/AppEntry.js",
+  "scripts": {
+    "start": "expo start",
+    "ios": "expo run:ios",
+    "android": "expo run:android"
+  },
+  "dependencies": {
+    "expo": "~53.0.0",
+    "expo-av": "~15.1.0",
+    "expo-file-system": "~18.1.0",
+    "expo-sensors": "~14.1.0",
+    "react": "19.0.0",
+    "react-native": "0.79.0",
+    "react-native-vision-camera": "^4.6.4"
+  }
+}

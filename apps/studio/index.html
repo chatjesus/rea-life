@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#00f0ff" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <title>REAL Studio v1.0 // 现实物理逆向工作台</title>
+  <style>
+    :root {
+      --bg: #060a0f;
+      --bg-card: #0c131d;
+      --bg-elev: #111b29;
+      --border: rgba(0, 240, 255, 0.24);
+      --border-soft: rgba(255, 255, 255, 0.08);
+      --cyan: #00f0ff;
+      --green: #18f29c;
+      --amber: #ffb020;
+      --red: #ff4466;
+      --text: #e6f4ff;
+      --muted: #7f9bb3;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: radial-gradient(circle at 20% 0%, #0d1c2e 0%, var(--bg) 52%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 20px;
+      background: rgba(6, 10, 15, 0.92);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      color: var(--cyan);
+      font-size: 15px;
+    }
+    .logo span.sub { color: var(--muted); font-weight: 500; font-size: 12px; }
+    .status-strip { display: flex; align-items: center; gap: 8px; font-family: monospace; font-size: 12px; flex-wrap: wrap; }
+    .pill {
+      padding: 4px 10px;
+      border-radius: 99px;
+      border: 1px solid var(--border);
+      background: rgba(0, 240, 255, 0.08);
+      color: var(--cyan);
+      text-decoration: none;
+    }
+    .pill.live { border-color: var(--green); color: var(--green); background: rgba(24, 242, 156, 0.12); }
+    .pill.offline { border-color: var(--red); color: var(--red); background: rgba(255, 68, 102, 0.12); }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 300px minmax(0, 1fr) 340px;
+      gap: 14px;
+      padding: 14px;
+      flex: 1;
+      max-width: 1680px;
+      width: 100%;
+      margin: 0 auto;
+    }
+    @media (max-width: 1320px) {
+      .layout { grid-template-columns: 260px minmax(0, 1fr) 290px; gap: 10px; padding: 10px; }
+    }
+    @media (max-width: 1120px) {
+      .layout { grid-template-columns: minmax(0, 1fr); }
+    }
+    .panel {
+      min-width: 0;
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .panel h2 {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: var(--cyan);
+      font-family: ui-monospace, monospace;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .filter-bar { display: flex; gap: 5px; flex-wrap: wrap; }
+    .filter-btn {
+      font-size: 11px;
+      font-family: ui-monospace, monospace;
+      padding: 4px 8px;
+      border-radius: 99px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .filter-btn.active { border-color: var(--cyan); color: var(--cyan); background: rgba(0, 240, 255, 0.12); }
+    .tool-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 70dvh;
+      overflow-y: auto;
+    }
+    .tool-item {
+      text-align: left;
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 10px;
+      padding: 10px 11px;
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .tool-item:hover { border-color: rgba(0, 240, 255, 0.45); background: rgba(0, 240, 255, 0.05); }
+    .tool-item.active {
+      border-color: var(--cyan);
+      background: rgba(0, 240, 255, 0.12);
+      box-shadow: 0 0 18px rgba(0, 240, 255, 0.12);
+    }
+    .tool-item .t-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .tool-item .t-name { font-weight: 700; font-size: 13px; }
+    .tool-item .t-fam {
+      font-size: 10px;
+      font-family: monospace;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: rgba(0, 240, 255, 0.12);
+      color: var(--cyan);
+      flex-shrink: 0;
+    }
+    .tool-item .t-desc { font-size: 11px; color: var(--muted); margin-top: 4px; line-height: 1.4; }
+
+    .workspace-hero {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .workspace-hero h1 { font-size: 18px; color: #fff; margin-bottom: 4px; }
+    .workspace-hero p { font-size: 13px; color: var(--muted); line-height: 1.5; }
+    .cli-hint {
+      margin-top: 8px;
+      font-family: ui-monospace, monospace;
+      font-size: 11px;
+      color: var(--green);
+      background: rgba(24, 242, 156, 0.08);
+      padding: 5px 8px;
+      border-radius: 6px;
+      display: inline-block;
+    }
+
+    .dropzone {
+      border: 1.5px dashed rgba(0, 240, 255, 0.45);
+      background: rgba(0, 240, 255, 0.04);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    select, input[type="text"], input[type="number"], textarea {
+      background: #070d15;
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-family: ui-monospace, monospace;
+      font-size: 12px;
+      flex: 1;
+      min-width: 140px;
+    }
+    textarea { min-height: 62px; resize: vertical; width: 100%; }
+    button.btn, a.btn {
+      padding: 9px 14px;
+      border-radius: 9px;
+      border: none;
+      font-weight: 700;
+      font-size: 12px;
+      cursor: pointer;
+      font-family: ui-monospace, monospace;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-cyan { background: var(--cyan); color: #041019; }
+    .btn-cyan:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-outline { background: transparent; color: var(--cyan); border: 1px solid var(--cyan) !important; }
+    .btn-green { background: rgba(24, 242, 156, 0.14); color: var(--green); border: 1px solid var(--green) !important; }
+
+    .hud-stage {
+      background: #04070c;
+      border: 1px solid rgba(0, 240, 255, 0.25);
+      border-radius: 12px;
+      padding: 12px;
+      min-height: 290px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      align-items: center;
+      justify-content: center;
+    }
+    .artifact-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+    }
+    .hud-stage img {
+      max-width: 100%;
+      max-height: 440px;
+      border-radius: 8px;
+      border: 1px solid rgba(0, 240, 255, 0.35);
+      background: #070b10;
+    }
+    .hud-placeholder {
+      color: var(--muted);
+      font-family: monospace;
+      font-size: 12px;
+      text-align: center;
+      line-height: 1.7;
+    }
+    .error-banner {
+      width: 100%;
+      background: rgba(255, 68, 102, 0.12);
+      border: 1px solid var(--red);
+      color: #ff9eb0;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-family: ui-monospace, monospace;
+      font-size: 12px;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 8px;
+      width: 100%;
+    }
+    .m-card {
+      background: var(--bg-elev);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 10px;
+      padding: 10px;
+    }
+    .m-card .tier {
+      font-size: 10px;
+      font-family: monospace;
+      padding: 1px 6px;
+      border-radius: 4px;
+      display: inline-block;
+      margin-bottom: 5px;
+    }
+    .tier.observed { background: rgba(24, 242, 156, 0.16); color: var(--green); }
+    .tier.derived { background: rgba(0, 240, 255, 0.16); color: var(--cyan); }
+    .tier.inferred { background: rgba(255, 176, 32, 0.18); color: var(--amber); }
+    .m-card .qty { font-size: 11px; color: var(--muted); }
+    .m-card .val { font-size: 16px; font-weight: 800; color: #fff; font-family: monospace; margin-top: 2px; word-break: break-word; }
+    .m-card .unc { font-size: 10px; color: var(--muted); margin-top: 3px; }
+
+    .qr-box {
+      background: #070b10;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+    }
+    .qr-box svg { width: 176px; height: 176px; border-radius: 8px; }
+    .qr-url {
+      font-size: 11px;
+      font-family: monospace;
+      color: var(--cyan);
+      word-break: break-all;
+      margin-top: 8px;
+      background: rgba(0, 240, 255, 0.08);
+      padding: 6px;
+      border-radius: 6px;
+    }
+    pre.json-out {
+      background: #03060a;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 11px;
+      color: #a9d6ff;
+      max-height: 240px;
+      overflow: auto;
+      width: 100%;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .chip-list { display: flex; gap: 6px; flex-wrap: wrap; }
+    .chip {
+      font-size: 11px;
+      font-family: monospace;
+      padding: 5px 9px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      cursor: pointer;
+    }
+    .chip:hover { border-color: var(--cyan); color: var(--cyan); }
+    .hist-item {
+      padding: 7px 9px;
+      border-radius: 8px;
+      background: rgba(0, 240, 255, 0.06);
+      border: 1px solid rgba(0, 240, 255, 0.16);
+      cursor: pointer;
+      text-align: left;
+      width: 100%;
+      color: var(--text);
+      font-family: ui-monospace, monospace;
+      font-size: 11px;
+    }
+    .hist-item:hover { border-color: var(--cyan); }
+    #toast {
+      position: fixed;
+      bottom: 16px;
+      right: 16px;
+      background: rgba(12, 22, 34, 0.96);
+      border: 1px solid var(--cyan);
+      color: var(--cyan);
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-family: ui-monospace, monospace;
+      font-size: 12px;
+      display: none;
+      z-index: 40;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo">
+      <span>REAL // STUDIO v1.0.0</span>
+      <span class="sub">现实物理世界逆向工作台 · 本地传感取证 HUD</span>
+    </div>
+    <div class="status-strip">
+      <a class="pill" id="probe-link" href="/" target="_blank">打开手机探头页</a>
+      <div class="pill" id="proto-pill">LAN GATEWAY</div>
+      <div class="pill live" id="ws-pill">CONNECTING...</div>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="panel">
+      <h2>
+        <span>物理逆向算子目录</span>
+        <span id="tool-count">0</span>
+      </h2>
+      <div class="filter-bar" id="filter-bar">
+        <button class="filter-btn active" data-fam="all">全部</button>
+        <button class="filter-btn" data-fam="kinematics">运动/读唇</button>
+        <button class="filter-btn" data-fam="reconstruction">碎纸/展平/黑白</button>
+        <button class="filter-btn" data-fam="optics">光学/证件照/心率</button>
+        <button class="filter-btn" data-fam="acoustics">声学/吉他/VAR</button>
+        <button class="filter-btn" data-fam="privacy">隐私自检</button>
+      </div>
+      <div class="tool-list" id="tool-list"></div>
+    </aside>
+
+    <section class="panel">
+      <div class="workspace-hero">
+        <h1 id="active-title">选择一个物理逆向模式</h1>
+        <p id="active-desc">支持手机扫码实时传回 .real 传感器包，或直接拖入手机视频 / 音频 / 照片一键解算。</p>
+        <div class="cli-hint" id="active-cli">real --help</div>
+      </div>
+
+      <div class="dropzone">
+        <div class="row">
+          <select id="fixture-select">
+            <option value="">-- 选择内置物理基准样本或已传入手机 .real 包 --</option>
+          </select>
+          <label class="btn btn-outline" for="file-input">上传本地/手机直拍文件</label>
+          <input id="file-input" type="file" accept="video/*,audio/*,image/*" capture="environment" style="display:none" />
+        </div>
+        <div class="row">
+          <textarea id="params-json" placeholder='附加参数 JSON，例如 {"standard":"cn_1inch","background_color":"blue"}'></textarea>
+        </div>
+        <div class="row" style="justify-content:space-between;">
+          <div id="file-label" style="font-size:12px;font-family:monospace;color:var(--muted);">当前未选本地上传文件（将使用下拉样本或最新手机采集包）</div>
+          <div class="row">
+            <button class="btn btn-outline" id="btn-copy-prompt">复制给 AI Agent</button>
+            <button class="btn btn-cyan" id="btn-run">▶ 运行物理逆向解算</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-stage" id="hud-stage">
+        <div class="hud-placeholder">
+          [ 等待输入物理信号 ]<br/>
+          在左侧选择一个物理/视觉逆向模块，挑选内置基准样本或用手机扫码拍一段，点击「运行物理逆向解算」。<br/>
+          所有结论均附带内容寻址证据哈希 <code>ev_&lt;sha256&gt;</code>、物理单位与 ± 误差区间。
+        </div>
+      </div>
+
+      <div class="metrics-grid" id="metrics-grid"></div>
+      <pre class="json-out" id="json-out">// PhysicalEvidence JSON 输出区</pre>
+    </section>
+
+    <aside class="panel">
+      <h2><span>手机摄像头 5 秒直连探头</span></h2>
+      <div class="qr-box">
+        <div id="qr-container" style="min-height:176px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px;">正在生成安全配对二维码...</div>
+        <div class="qr-url" id="pair-url">...</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:8px;line-height:1.5;">
+          手机连接同一 Wi-Fi 扫码，即可开启高速相机 + 48kHz 无损 WAV + 200Hz 陀螺仪并实时推送 <code>.real</code> 包到此工作台。
+        </div>
+      </div>
+
+      <h2><span>已接收手机 .real 证据包</span></h2>
+      <div class="chip-list" id="capture-chips">
+        <span style="font-size:12px;color:var(--muted);">暂无手机推送包</span>
+      </div>
+
+      <h2><span>本会话证据池 (ev_&lt;sha256&gt;)</span></h2>
+      <div id="evidence-history" style="display:flex;flex-direction:column;gap:6px;font-size:11px;font-family:monospace;color:var(--muted);">
+        尚无保留证据
+      </div>
+    </aside>
+  </main>
+
+  <div id="toast"></div>
+
+  <script>
+    const urlParams = new URLSearchParams(location.search);
+    const token = urlParams.get("token") || "";
+    const authQ = token ? `token=${encodeURIComponent(token)}` : "";
+    const api = (path) => authQ ? `${path}${path.includes("?") ? "&" : "?"}${authQ}` : path;
+
+    document.getElementById("probe-link").href = api("/");
+
+    const escapeHtml = (s) =>
+      String(s ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#39;");
+
+    const showToast = (msg) => {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => { el.style.display = "none"; }, 3200);
+    };
+
+    const PRESET_EXAMPLES = {
+      open_capture: { fixture: "sample_phone_capture.real", params: {} },
+      analyze_card_riffle: { fixture: "card_riffle_demo.mp4", params: { deck_size: 52, spread_timestamp_sec: 0.5, cut_timestamp_sec: 1.5, riffle_window_sec: [2.0, 2.8] } },
+      analyze_lip_kinematics: { fixture: "silent_lip_visemes.mp4", params: { intended_context: "accessibility_or_own_media" } },
+      trace_pen_kinematics: { fixture: "pen_barrel_writing.mp4", params: { lever_ratio: 0.45 } },
+      reconstruct_shredded_document: { fixture: "shredded_receipt_5strips.png", params: { background: "auto" } },
+      unwarp_document: { fixture: "tilted_doc_quad.png", params: { enhance_contrast: true } },
+      restore_bw_photo: { fixture: "vintage_bw_scratched.png", params: { colorize: true, inpaint_scratches: true } },
+      format_id_photo: { fixture: "casual_selfie_portrait.png", params: { standard: "cn_1inch", background_color: "blue", relight_face: true } },
+      decode_rolling_shutter: { fixture: "pwm_480hz_screen.png", params: { sensor_readout_ms: 14.8 } },
+      solve_rigid_body_acoustics: { fixture: "bouncing_ball_e075.wav", params: { scenario: "sports_ball_var" } },
+      analyze_vibro_acoustics: { fixture: "watermelon_tap_156hz.wav", params: { mode: "tap_tomography" } },
+      audit_privacy_exposure: { fixture: "low_blur_redaction_post.png", params: { export_safe_masked: true, intended_action: "self_audit" } },
+      measure_rppg_pulse: { fixture: "rppg_72bpm_pulse.mp4", params: { roi: "center" } },
+      enhance_optical_forensics: { fixture: "faded_receipt_relief.png", params: { mode: "raking_relief" } },
+      solve_room_solar_blinds: { fixture: "", params: { latitude: 37.7749, longitude: -122.4194, window_height_cm: 180, window_sill_cm: 85, desk_distance_cm: 140, desk_height_cm: 75, window_azimuth_deg: 180, month: 12, day: 21, hour_local: 13.0 } },
+      reverse_guitar_tab: { fixture: "guitar_riff_a_minor.wav", params: { hop_ms: 120 } },
+    };
+
+    let tools = [];
+    let examples = [];
+    let activeTool = null;
+    let activeFamily = "all";
+    let uploadedFile = null;
+    let lastEvidence = null;
+    const evidenceStore = new Map();
+
+    const renderToolList = () => {
+      const filtered = activeFamily === "all" ? tools : tools.filter((t) => t.family === activeFamily);
+      document.getElementById("tool-count").textContent = `${filtered.length} / ${tools.length} 模块`;
+      const list = document.getElementById("tool-list");
+      list.innerHTML = "";
+      filtered.forEach((t) => {
+        const btn = document.createElement("button");
+        btn.className = "tool-item" + (activeTool?.name === t.name ? " active" : "");
+        btn.dataset.name = t.name;
+        btn.innerHTML =
+          `<div class="t-head"><span class="t-name">${escapeHtml(t.title)}</span><span class="t-fam">${escapeHtml(t.family)}</span></div>` +
+          `<div class="t-desc">${escapeHtml(t.description.slice(0, 74))}...</div>`;
+        btn.onclick = () => selectTool(t);
+        list.appendChild(btn);
+      });
+    };
+
+    document.querySelectorAll(".filter-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".filter-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeFamily = btn.dataset.fam;
+        renderToolList();
+      });
+    });
+
+    const selectTool = (tool) => {
+      activeTool = tool;
+      document.querySelectorAll(".tool-item").forEach((el) => {
+        el.classList.toggle("active", el.dataset.name === tool.name);
+      });
+      document.getElementById("active-title").textContent = `${tool.title} (${tool.name})`;
+      document.getElementById("active-desc").textContent = tool.description;
+      document.getElementById("active-cli").textContent = tool.cli_command;
+      const preset = PRESET_EXAMPLES[tool.name];
+      document.getElementById("params-json").value = JSON.stringify(preset?.params ?? {}, null, 2);
+      if (preset && preset.fixture !== undefined) {
+        if (preset.fixture === "") {
+          document.getElementById("fixture-select").value = "";
+        } else {
+          const match = examples.find((e) => e.name === preset.fixture);
+          if (match) document.getElementById("fixture-select").value = match.path;
+        }
+      }
+    };
+
+    const loadBoot = async () => {
+      const [qrRes, toolsRes, exRes] = await Promise.all([
+        fetch(api("/api/qr")).then((r) => r.json()),
+        fetch(api("/api/tools")).then((r) => r.json()),
+        fetch(api("/api/examples")).then((r) => r.json()),
+      ]);
+
+      if (qrRes.ok) {
+        document.getElementById("proto-pill").textContent = `${qrRes.status.protocol.toUpperCase()} · ${qrRes.status.lanIp}:${qrRes.status.port}`;
+        if (qrRes.qr_svg) document.getElementById("qr-container").innerHTML = qrRes.qr_svg;
+        document.getElementById("pair-url").textContent = qrRes.status.pairUrl || "";
+      }
+
+      examples = exRes.examples || [];
+      const sel = document.getElementById("fixture-select");
+      examples.forEach((ex) => {
+        const opt = document.createElement("option");
+        opt.value = ex.path;
+        const badge = ex.kind === "bundle" ? "[.real 包]" : `[样本 ${(ex.size_bytes / 1024).toFixed(1)} KB]`;
+        opt.textContent = `${badge} ${ex.name}`;
+        sel.appendChild(opt);
+      });
+      renderCaptures(exRes.captures || []);
+
+      const analysisTools = (toolsRes.tools || []).filter(
+        (t) => !["capture_session", "pair_phone_camera", "close_capture", "get_evidence_bundle", "inspect_physical_view"].includes(t.name)
+      );
+      tools = analysisTools;
+      renderToolList();
+      if (tools.length > 0) selectTool(tools.find((t) => t.name === "reconstruct_shredded_document") || tools[0]);
+    };
+
+    const renderCaptures = (captures) => {
+      const box = document.getElementById("capture-chips");
+      if (!captures.length) {
+        box.innerHTML = '<span style="font-size:12px;color:var(--muted);">暂无手机推送包</span>';
+        return;
+      }
+      box.innerHTML = "";
+      captures.forEach((c) => {
+        const chip = document.createElement("button");
+        chip.className = "chip";
+        chip.textContent = `📱 ${c.bundleId.slice(0, 22)} (IMU:${c.imuSamples})`;
+        chip.onclick = () => {
+          const sel = document.getElementById("fixture-select");
+          let opt = [...sel.options].find((o) => o.value === c.bundlePath);
+          if (!opt) {
+            opt = document.createElement("option");
+            opt.value = c.bundlePath;
+            opt.textContent = `[手机 .real] ${c.bundleId}`;
+            sel.appendChild(opt);
+          }
+          sel.value = c.bundlePath;
+          uploadedFile = null;
+          document.getElementById("file-label").textContent = `已锁定手机证据包: ${c.bundleId}`;
+        };
+        box.appendChild(chip);
+      });
+    };
+
+    const renderEvidenceResult = (ev, addToHistory = true) => {
+      lastEvidence = ev;
+      evidenceStore.set(ev.evidence_id, ev);
+      const stage = document.getElementById("hud-stage");
+      const norm = ev.normalized_result || {};
+      const artifacts = [
+        ["Cyan HUD 证据图", norm.annotated_hud_png],
+        ["拼接还原结果图", norm.reconstructed_png],
+        ["合规成品证件照", norm.compliant_id_photo_png],
+        ["黑白修复成品图", norm.restored_png],
+        ["隐私风险扫描 HUD", norm.annotated_risk_hud_png],
+        ["不可逆安全脱敏图", norm.safe_redacted_export_png],
+        ["光学增强结果图", norm.enhanced_png],
+        ["展平扫描文档", norm.unwarped_png],
+        ["太阳光线几何图 (SVG)", norm.solar_diagram_svg],
+        ["手写笔迹矢量图 (SVG)", norm.reconstructed_svg_path],
+      ].filter(([, p]) => typeof p === "string" && p.length > 0);
+
+      if (artifacts.length > 0) {
+        stage.innerHTML = artifacts
+          .map(([label, p]) => {
+            const url = api(`/api/artifact?path=${encodeURIComponent(p)}`);
+            const fname = p.split("/").pop() || "artifact.png";
+            return (
+              `<div class="artifact-card">` +
+              `<img src="${escapeHtml(url)}" alt="${escapeHtml(label)}" />` +
+              `<div class="row"><span style="font-size:11px;font-family:monospace;color:var(--muted);">${escapeHtml(label)} · ${escapeHtml(fname)}</span>` +
+              `<a class="btn btn-green" href="${escapeHtml(url)}" download="${escapeHtml(fname)}">下载成品</a></div>` +
+              `</div>`
+            );
+          })
+          .join("");
+      } else {
+        stage.innerHTML = `<div class="hud-placeholder">解算完成：证据 ID <code>${escapeHtml(ev.evidence_id)}</code></div>`;
+      }
+
+      const grid = document.getElementById("metrics-grid");
+      grid.innerHTML = "";
+      (ev.measurements || []).forEach((m) => {
+        const card = document.createElement("div");
+        card.className = "m-card";
+        const valText = typeof m.value === "object" ? JSON.stringify(m.value) : String(m.value);
+        const pm = m.uncertainty?.plus_minus != null ? ` ± ${m.uncertainty.plus_minus}` : "";
+        card.innerHTML = `
+          <div class="tier ${escapeHtml(m.epistemic_tier)}">${escapeHtml(String(m.epistemic_tier || "").toUpperCase())}</div>
+          <div class="qty">${escapeHtml(m.quantity)}</div>
+          <div class="val">${escapeHtml(valText)}${escapeHtml(pm)} <span style="font-size:11px;color:var(--cyan)">${escapeHtml(m.unit)}</span></div>
+          <div class="unc">${escapeHtml(m.uncertainty?.basis || "")}</div>
+        `;
+        grid.appendChild(card);
+      });
+
+      document.getElementById("json-out").textContent = JSON.stringify(ev, null, 2);
+
+      if (addToHistory) {
+        const hist = document.getElementById("evidence-history");
+        if (hist.textContent.includes("尚无保留证据")) hist.innerHTML = "";
+        const item = document.createElement("button");
+        item.className = "hist-item";
+        item.innerHTML = `<span style="color:var(--cyan)">${escapeHtml(ev.operation)}</span><br/><span style="color:var(--muted)">${escapeHtml(ev.evidence_id.slice(0, 26))}...</span>`;
+        item.onclick = () => renderEvidenceResult(ev, false);
+        hist.prepend(item);
+      }
+    };
+
+    document.getElementById("file-input").addEventListener("change", (ev) => {
+      const f = ev.target.files?.[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        uploadedFile = { name: f.name, base64: String(reader.result).split(",")[1] || "" };
+        document.getElementById("file-label").textContent = `已加载文件: ${f.name} (${(f.size / 1024).toFixed(1)} KB)`;
+      };
+      reader.readAsDataURL(f);
+    });
+
+    document.getElementById("btn-run").addEventListener("click", async () => {
+      if (!activeTool) return;
+      const btn = document.getElementById("btn-run");
+      btn.disabled = true;
+      btn.textContent = "解算中...";
+      try {
+        const extraArgs = JSON.parse(document.getElementById("params-json").value || "{}");
+        const fixturePath = document.getElementById("fixture-select").value;
+        const payload = {
+          tool: activeTool.name,
+          arguments: {
+            ...extraArgs,
+            ...(fixturePath && !uploadedFile ? { path: fixturePath } : {}),
+          },
+          ...(uploadedFile ? { file_name: uploadedFile.name, file_base64: uploadedFile.base64 } : {}),
+        };
+        const resp = await fetch(api("/api/analyze"), {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        }).then((r) => r.json());
+        if (!resp.ok) {
+          document.getElementById("hud-stage").innerHTML = `<div class="error-banner">${escapeHtml(JSON.stringify(resp.error ?? resp))}</div>`;
+          document.getElementById("json-out").textContent = JSON.stringify(resp, null, 2);
+        } else if (resp.result?.evidence) {
+          renderEvidenceResult(resp.result.evidence, true);
+          showToast(`解算完成: ${resp.result.evidence.operation}`);
+        } else {
+          document.getElementById("json-out").textContent = JSON.stringify(resp.result, null, 2);
+        }
+      } catch (err) {
+        document.getElementById("hud-stage").innerHTML = `<div class="error-banner">${escapeHtml(String(err))}</div>`;
+        document.getElementById("json-out").textContent = String(err);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "▶ 运行物理逆向解算";
+      }
+    });
+
+    document.getElementById("btn-copy-prompt").addEventListener("click", async () => {
+      if (!lastEvidence) {
+        showToast("请先运行一次物理逆向解算");
+        return;
+      }
+      const prompt = `Here is verified physical evidence from REAL (rea-life) [${lastEvidence.evidence_id}]:\n\`\`\`json\n${JSON.stringify(lastEvidence, null, 2)}\n\`\`\`\nExplain the physical conclusions, cite uncertainty bounds, and verify limitations.`;
+      try {
+        await navigator.clipboard.writeText(prompt);
+        showToast("已复制结构化 PhysicalEvidence 提示词！");
+      } catch {
+        showToast("浏览器禁止剪贴板写入，请直接从下方 JSON 区复制");
+      }
+    });
+
+    const wsProto = location.protocol === "https:" ? "wss:" : "ws:";
+    const ws = new WebSocket(`${wsProto}//${location.host}/ws?${authQ}`);
+    ws.onopen = () => {
+      const p = document.getElementById("ws-pill");
+      p.textContent = "LIVE WS LINKED";
+      p.className = "pill live";
+    };
+    ws.onclose = () => {
+      const p = document.getElementById("ws-pill");
+      p.textContent = "WS DISCONNECTED";
+      p.className = "pill offline";
+    };
+    ws.onmessage = async (ev) => {
+      try {
+        const msg = JSON.parse(ev.data);
+        if (msg.type === "bundle_received") {
+          const exRes = await fetch(api("/api/examples")).then((r) => r.json());
+          renderCaptures(exRes.captures || []);
+          showToast(`收到手机 .real 传感器包: ${msg.payload?.bundleId ?? "new"}`);
+        }
+      } catch {}
+    };
+
+    loadBoot();
+  </script>
+</body>
+</html>
