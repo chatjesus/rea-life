@@ -24,7 +24,9 @@ Evaluated on **`REAL-Bench-15`** (16 analytical ground-truth tasks, reproducible
 ### 1.1 Path-Invariant Content-Addressed Evidence
 Every physical execution produces an immutable digest independent of user directories or temporary output paths:
 
-$$\mathrm{evidence\_id} = \mathrm{ev\_} \| \mathrm{SHA256}\!\Big(\mathrm{Canon}\big(S_{\mathrm{sha256}}, P_{\mathrm{id}}, \mathrm{op}, \theta, \mathcal{T}_{\mathrm{epistemic}}, \mathcal{M}_{-\mathrm{path}}, R_{-\mathrm{path}}\big)\Big)$$
+$$
+E_{\mathrm{id}} = \mathrm{concat}\Big(\mathtt{ev},\; \mathrm{SHA256}\big(\mathrm{Canon}(S_{\mathrm{sha256}}, P_{\mathrm{id}}, \mathrm{op}, \theta, \mathcal{T}_{\mathrm{epistemic}}, \mathcal{M}_{-\mathrm{path}}, R_{-\mathrm{path}})\big)\Big)
+$$
 
 ### 1.2 CMOS Rolling-Shutter `50 kHz` Optical Oscilloscope
 Given frame height $H$ and CMOS sequential row readout duration $T_{\text{readout}} \approx 14.8\text{ ms}$, row-wise luminance averages sample temporal light modulation at:
@@ -34,7 +36,7 @@ $$f_s = \frac{H}{T_{\text{readout}}} \approx 50\text{ kHz}, \qquad m = \frac{L_{
 enabling single-photo OLED/LED PWM frequency measurement and IEEE Std 1789-2015 hazard classification.
 
 ### 1.3 `48 kHz` Ballistic Flight-Time & Restitution Inversion
-From acoustic impact timestamps $\{t_1, \dots, t_M\}$ with flight intervals $\Delta t_k = t_{k+1} - t_k$, projectile apex heights and restitution coefficients are recovered without camera intrinsics:
+From acoustic impact timestamps $(t_1, \dots, t_M)$ with flight intervals $\Delta t_k = t_{k+1} - t_k$, projectile apex heights and restitution coefficients are recovered without camera intrinsics:
 
 $$z_k = \frac{1}{8} g \Delta t_k^2, \qquad e_k = \frac{\Delta t_{k+1}}{\Delta t_k}$$
 
