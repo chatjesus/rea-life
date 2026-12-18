@@ -25,7 +25,7 @@ Evaluated on **`REAL-Bench-15`** (16 analytical ground-truth tasks, reproducible
 Every physical execution produces an immutable digest independent of user directories or temporary output paths:
 
 $$
-E_{\mathrm{id}} = \mathrm{concat}\Big(\mathtt{ev},\; \mathrm{SHA256}\big(\mathrm{Canon}(S_{\mathrm{sha256}}, P_{\mathrm{id}}, \mathrm{op}, \theta, \mathcal{T}_{\mathrm{epistemic}}, \mathcal{M}_{-\mathrm{path}}, R_{-\mathrm{path}})\big)\Big)
+E_{\mathrm{id}} = \mathrm{concat}\Big(\mathtt{ev},\ \mathrm{SHA256}\big(\mathrm{Canon}(S_{\mathrm{sha256}}, P_{\mathrm{id}}, \mathrm{op}, \theta, \mathcal{T}_{\mathrm{epistemic}}, \mathcal{M}_{-\mathrm{path}}, R_{-\mathrm{path}})\big)\Big)
 $$
 
 ### 1.2 CMOS Rolling-Shutter `50 kHz` Optical Oscilloscope
