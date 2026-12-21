@@ -1,5 +1,5 @@
 \documentclass[11pt,a4paper]{article}
-\usepackage[margin=1in]{geometry}
+\usepackage[margin=0.95in]{geometry}
 \usepackage{amsmath,amssymb}
 \usepackage{booktabs}
 \usepackage{graphicx}
@@ -19,110 +19,133 @@
 \author{
   REAL Contributors (\texttt{chatjesus})\\
   Open-Source Systems \& Computational Sensing Initiative\\
-  \texttt{\url{https://github.com/chatjesus/rea-life}}
+  \texttt{\url{https://github.com/chatjesus/rea-life}} \quad $\cdot$ \quad \texttt{\url{https://chatjesus.github.io/rea-life/}}
 }
 
-\date{December 2026}
+\date{December 2026 \quad (Software Release \texttt{v1.0.1})}
 
 \begin{document}
 \maketitle
 
 \begin{abstract}
-Frontier vision-language models (VLMs) increasingly reason over real-world photos, videos, and audio, yet direct neural inference over compressed $24$--$30\text{ fps}$ media suffers from \emph{spatiotemporal aliasing} and \emph{physical hallucination}. Frame-level tokenizers cannot directly demodulate $50\text{ kHz}$ CMOS rolling-shutter scanlines, measure sub-millisecond $48\text{ kHz}$ collision intervals, or solve combinatorial strip permutations without fabricating pixels. We present \textbf{REAL} (\texttt{rea-life}), an open-source, local-first physical-world evidence microkernel that bridges commodity smartphone sensors ($120$--$240\text{ fps}$ camera, CMOS row readout, $48\text{ kHz}$ LinearPCM audio, $200\text{ Hz}$ 6-axis IMU, and LiDAR metadata) to AI agents via a unified Model Context Protocol (MCP) server and CLI. REAL introduces: (1) content-addressed \texttt{PhysicalEvidence} records (\texttt{ev\_<sha256>}) invariant to caller paths that stratify claims into \texttt{observed}, \texttt{derived}, and \texttt{inferred} epistemic tiers with explicit SI uncertainty bounds; (2) a progressive \texttt{hot-cold} MCP tool catalog that reduces initial agent schema overhead by \textbf{78.3\%} alongside a non-destructive $32\text{ KiB}$ inline retention budget; and (3) a zero-Python-dependency deterministic compute bridge spanning 15 physical, optical, acoustic, and archival restoration solvers. Evaluated on \textbf{REAL-Bench-15} (16 analytical ground-truth tasks), REAL achieves a \textbf{100\%} pass rate, \textbf{100\%} cryptographic hash reproducibility, and a mean CPU execution latency of \textbf{221.5 ms} per task without external API keys or GPUs.
+Frontier vision-language models (VLMs) increasingly reason over real-world photos, videos, and audio, yet direct neural inference over compressed $24$--$30\text{ fps}$ media suffers from \emph{spatiotemporal aliasing} and \emph{physical hallucination}. Frame-level tokenizers cannot directly demodulate $30$--$50\text{ kHz}$ CMOS rolling-shutter scanlines, measure sub-millisecond $48\text{ kHz}$ collision intervals, or solve combinatorial strip permutations without fabricating pixels. We present \textbf{REAL} (\texttt{rea-life} \texttt{v1.0.1}), an open-source, local-first physical-world evidence microkernel that bridges commodity smartphone sensors ($120$--$240\text{ fps}$ camera, CMOS row readout, $48\text{ kHz}$ LinearPCM audio, $200\text{ Hz}$ 6-axis IMU, and LiDAR metadata) to AI agents via a unified Model Context Protocol (MCP) server, 1:1 CLI, and zero-install client-side browser laboratory. REAL introduces: (1) path-invariant, content-addressed \texttt{PhysicalEvidence} records (\texttt{ev\_<sha256>}) stratifying claims into \texttt{observed}, \texttt{derived}, and \texttt{inferred} epistemic tiers with explicit SI uncertainty bounds and explicit \texttt{insufficient\_signal}/\texttt{null} failure states; (2) a progressive \texttt{hot-cold} MCP tool catalog that reduces live stdio \texttt{tools/list} serialized JSON wire bytes by \textbf{74.7\%} ($24,040\text{ B} \to 6,088\text{ B}$) alongside a non-destructive $32\text{ KiB}$ inline retention budget; and (3) a zero-Python-dependency deterministic compute bridge spanning 15 physical, optical, acoustic, and archival restoration solvers. Evaluated on \textbf{REAL-Bench-15} (16 synthetic analytical ground-truth tasks plus 4 negative-input honesty tests), REAL achieves a \textbf{16/16 (100\%)} pass rate, \textbf{16/16 (100\%)} cross-directory cryptographic hash invariance, a \textbf{1.5 ms} 4th-impact ballistic bounce prediction error from three sounds alone, \textbf{4/4} honest signal-insufficiency rejection, and a mean/median CPU execution latency of \textbf{223.8 ms / 223.8 ms} without external API keys or GPUs.
 \end{abstract}
 
 \section{Introduction}
-Commodity smartphones are precision multi-sensor instruments disguised as consumer handsets. Beyond standard RGB video, a modern smartphone simultaneously exposes a sequential CMOS row-readout clock operating near $30$--$50\text{ kHz}$, uncompressed $48\text{ kHz}$ acoustic sampling ($20.8\ \mu\text{s}$ sample resolution), a $200\text{ Hz}$ inertial measurement unit (IMU), and metric depth sensing. However, when users ask multimodal AI agents physical questions---such as quantifying display PWM flicker, recovering the coefficient of restitution of a bouncing ball, reassembling accidentally shredded receipts, or formatting an ICAO-compliant portrait locally---existing pipelines feed lossy frames directly to a VLM.
+Commodity smartphones are precision multi-sensor instruments disguised as consumer handsets. Beyond standard RGB video, a modern smartphone simultaneously exposes a sequential CMOS row-readout clock operating near $30$--$50\text{ kHz}$, uncompressed $48\text{ kHz}$ acoustic sampling ($20.8\ \mu\text{s}$ sample resolution), a $200\text{ Hz}$ inertial measurement unit (IMU), and metric depth sensing. However, when users ask multimodal AI agents physical questions---such as predicting the 4th bounce millisecond of a dropped ball from three impacts, quantifying display PWM flicker, reassembling accidentally shredded receipts, or formatting an ICAO-compliant portrait locally---existing pipelines feed lossy frames directly to a VLM.
 
 Direct neural estimation fails across three structural boundaries:
 \begin{enumerate}[nosep]
   \item \textbf{Nyquist \& Sub-Frame Aliasing}: Events faster than $30\text{ Hz}$ (e.g., $480\text{ Hz}$ OLED modulation or $28,800\text{ BPH}$ watch escapement beats) collapse under frame-rate sampling unless demodulated from row-exposure timing or raw PCM audio.
   \item \textbf{Combinatorial \& Projective Drift}: Generative image models hallucinate plausible glyphs when asked to stitch shredded documents or deskew tilted text, violating forensic non-fabrication requirements.
-  \item \textbf{Unbounded Epistemic Confidence}: Agents rarely distinguish raw sensor observations from deterministic physical equations or probabilistic simulations, and lack path-invariant provenance digests.
+  \item \textbf{Silent Fabrication on Degenerate Inputs}: Without explicit signal-to-noise gating and negative-input regression testing, both neural models and naive heuristic scripts emit plausible-looking numeric estimates on pure silence or flat uniform media.
 \end{enumerate}
 
-Inspired by the clean-architecture binary analysis microkernel of REA~\cite{rea2026}, \textbf{REAL} (\texttt{rea-life}) treats physical-world sensor captures as decompilable targets. REAL pairs a zero-install LAN/HTTPS smartphone QR gateway and installable PWA (\texttt{real studio --tls}) with 22 unified MCP~\cite{mcp2025} and CLI tools backed by an isolated, HMAC-authenticated Python 3 standard-library compute bridge.
+Inspired by the clean-architecture binary analysis microkernel of REA~\cite{rea2026}, \textbf{REAL} (\texttt{rea-life}) treats physical-world sensor captures as decompilable targets. REAL pairs a zero-install client-side Web Audio browser laboratory (\url{https://chatjesus.github.io/rea-life/}) and local HTTPS smartphone QR gateway (\texttt{real studio --tls}) with 22 unified MCP~\cite{mcp2025} and CLI tools backed by an isolated Python 3 standard-library compute bridge.
 
 \section{System Architecture \& Epistemic Evidence Microkernel}
 
-\subsection{Inward-Flowing Clean Architecture & \texttt{.real} Sensor Bundles}
+\subsection{Inward-Flowing Clean Architecture \& \texttt{.real} Sensor Bundles}
 REAL enforces strict inward dependency flow: \texttt{src/domain} $\leftarrow$ \texttt{src/contracts} $\leftarrow$ \{\texttt{src/providers}, \texttt{src/capture}\} $\leftarrow$ \texttt{src/application} $\leftarrow$ \{\texttt{src/server}, \texttt{src/cli}\}. Capture admission accepts either standalone media (\texttt{.mp4}, \texttt{.mov}, \texttt{.wav}, \texttt{.png}, \texttt{.jpg}) or multi-stream \texttt{rea-life.bundle/v1} (\texttt{*.real}) directories containing synchronized video, $48\text{ kHz}$ \texttt{audio.wav}, $200\text{ Hz}$ \texttt{imu.ndjson}, camera intrinsics $(f_x, f_y, c_x, c_y, T_{\text{readout}})$, and optional LiDAR depth maps.
 
-\subsection{Path-Invariant Content-Addressed Evidence (\texttt{ev\_<sha256>})}
-Every solver emits a \texttt{PhysicalEvidence} envelope whose identifier $\text{ev\_}\mathcal{H}$ is computed over canonicalized JSON excluding caller-specific filesystem paths and ephemeral artifact directories:
+\subsection{True Cross-Directory Content-Addressed Evidence (\texttt{ev\_<sha256>})}
+Every solver emits a \texttt{PhysicalEvidence} envelope whose identifier $\text{ev\_}\mathcal{H}$ is computed over canonicalized JSON after recursively stripping all ephemeral output-path keys (\texttt{\_png}, \texttt{\_svg}, \texttt{\_path}, \texttt{output\_dir}):
 \begin{equation}
   \text{evidence\_id} = \texttt{ev\_} \Vert \operatorname{SHA256}\!\Big(\operatorname{Canon}\big(S_{\text{sha256}}, P_{\text{id}}, \text{op}, \theta, \mathcal{T}_{\text{epistemic}}, \mathcal{M}_{-\text{path}}, R_{-\text{path}}\big)\Big),
 \end{equation}
-where $S_{\text{sha256}}$ is the target content digest, $\theta$ are semantic parameters, $\mathcal{M}_{-\text{path}}$ are measurements stripped of local proof paths, and $\mathcal{T}_{\text{epistemic}} \in \{\texttt{observed}, \texttt{derived}, \texttt{inferred}\}$ explicitly separates direct container/stream readings (\texttt{observed}), closed-form physical inversions (\texttt{derived}), and multi-cue kinematic estimations (\texttt{inferred}).
+where $S_{\text{sha256}}$ is the target content digest, $\theta$ are semantic parameters, $\mathcal{M}_{-\text{path}}$ and $R_{-\text{path}}$ are measurements and normalized payloads stripped of local artifact directories, and $\mathcal{T}_{\text{epistemic}} \in \{\texttt{observed}, \texttt{derived}, \texttt{inferred}\}$ stratifies direct container readings, closed-form physical inversions, and multi-cue kinematic estimations. Executing any fixture into two distinct directories yields identical \texttt{ev\_<sha256>} digests across all 16 benchmark tasks.
 
 \subsection{Progressive \texttt{hot-cold} MCP Catalog \& $32\text{ KiB}$ Delivery Budget}
-Registering dozens of domain tool schemas eagerly bloats agent context windows. REAL exposes only 6 hot lifecycle tools plus \texttt{discover\_tools} at session startup ($2,666\text{ B}$ vs.\ $12,266\text{ B}$ full catalog, a \textbf{78.3\%} reduction), dynamically enabling domain solvers via MCP \texttt{notifications/tools/list\_changed}. Tool payloads exceeding $32\text{ KiB}$ never truncate measurements; instead, \texttt{ToolResultDelivery} retains complete time-series at \texttt{real://evidence/\{evidence\_id\}} and returns a continuation cursor for \texttt{inspect\_physical\_view}.
+Registering dozens of domain tool schemas eagerly bloats agent context windows, especially for smaller local models ($8\text{B}$--$32\text{B}$). Measured directly over live stdio MCP \texttt{tools/list} JSON wire bytes (Table~\ref{tab:mcp}), REAL's default \texttt{hot-cold} profile exposes only 6 lifecycle tools plus \texttt{discover\_tools} at session startup ($6,088\text{ B}$ vs.\ $24,040\text{ B}$ for the full 21-tool catalog, a \textbf{74.7\%} reduction), dynamically enabling individual domain solvers on demand via MCP \texttt{notifications/tools/list\_changed} ($7,343\text{ B}$ after loading one solver). Payloads exceeding $32\text{ KiB}$ never truncate measurements; instead, \texttt{ToolResultDelivery} retains complete time-series at \texttt{real://evidence/\{evidence\_id\}} and returns a continuation cursor for \texttt{inspect\_physical\_view}.
 
 \section{Deterministic Physical, Optical \& Acoustic Solvers}
 
-All 15 domain solvers execute in isolated \texttt{python3 -I -B} processes using exclusively the Python 3 standard library and \texttt{ffmpeg} raw RGB24 / \texttt{s16le} PCM pipes, ensuring cross-platform portability across Python 3.12--3.15 without compiled wheels.
+All 15 domain solvers execute in isolated \texttt{python3 -I -B} processes using exclusively the Python 3 standard library and \texttt{ffmpeg} raw RGB24 / \texttt{s16le} PCM pipes, ensuring cross-platform portability across Python 3.12--3.15 without compiled binary wheels.
+
+\subsection{Ballistic Flight-Time Inversion \& 4th-Impact Prediction}
+From $48\text{ kHz}$ spectral-flux collision onsets $\{t_1, t_2, t_3, \dots\}$ with inter-bounce flight intervals $\Delta t_1 = t_2 - t_1$ and $\Delta t_2 = t_3 - t_2$, gravitational kinematics recovers first-bounce apex height, coefficient of restitution, and a testable prediction of the 4th impact timestamp without camera calibration:
+\begin{equation}
+  z_1 = \frac{1}{8} g \Delta t_1^2, \qquad e = \frac{\Delta t_2}{\Delta t_1}, \qquad \hat{t}_4 = t_3 + \frac{(t_3 - t_2)^2}{t_2 - t_1}.
+\end{equation}
+On the bundled $48\text{ kHz}$ fixture ($e = 0.7500$), REAL predicts $\hat{t}_4 = 1.5375\text{ s}$ from $(t_1, t_2, t_3)$ alone compared to the measured $t_4 = 1.5360\text{ s}$ (\textbf{1.5 ms prediction error}).
 
 \subsection{Spatiotemporal Optics \& Signal Demodulation}
-\paragraph{CMOS Rolling-Shutter Optical Oscilloscope.} Given frame height $H$ and sensor vertical readout time $T_{\text{readout}} \approx 14.8\text{ ms}$, row averages $L[y]$ sample scene illumination at $f_s = H / T_{\text{readout}} \approx 50\text{ kHz}$. REAL removes spatial vignette Trends via a moving-window baseline, applies a Hann-windowed Radix-2 FFT to extract dominant PWM frequency $f_{\text{PWM}}$ and modulation depth $m = (L_{\max}-L_{\min})/(L_{\max}+L_{\min})$, and classifies viewer risk against IEEE Std 1789-2015~\cite{ieee1789}.
+\paragraph{CMOS Rolling-Shutter Optical Oscilloscope.} Given frame height $H$ and sensor vertical readout time $T_{\text{readout}} \approx 14.8\text{ ms}$, row averages $L[y]$ sample scene illumination at $f_s = H / T_{\text{readout}} \approx 30$--$50\text{ kHz}$. REAL removes spatial vignette trends via a moving-window baseline, applies a Hann-windowed Radix-2 FFT to extract dominant PWM frequency $f_{\text{PWM}}$ and modulation depth $m = (L_{\max}-L_{\min})/(L_{\max}+L_{\min})$, and classifies viewer risk against IEEE Std 1789-2015~\cite{ieee1789}. Captures failing modulation depth ($m < 1.0\%$) or spectral prominence ($< 3.5\times$ median floor) return \texttt{insufficient\_modulation} and \texttt{null}.
 
 \paragraph{Plane-Orthogonal-to-Skin (POS) Optical Pulse.} For educational non-contact pulse demonstration, frame-wise spatial RGB means $\mathbf{c}(t)$ are temporally normalized $\tilde{\mathbf{c}}(t) = \mathbf{c}(t)/\bar{\mathbf{c}}$ and projected onto orthogonal chrominance axes~\cite{wang2017pos}:
 \begin{equation}
   S_1(t) = \tilde{G}(t) - \tilde{B}(t), \quad S_2(t) = \tilde{G}(t) + \tilde{B}(t) - 2\tilde{R}(t), \quad h(t) = S_1(t) + \frac{\sigma(S_1)}{\sigma(S_2)} S_2(t),
 \end{equation}
-canceling specular intensity drift prior to zero-padded cardiac-band ($0.75$--$3.0\text{ Hz}$) spectral peak extraction.
+canceling specular intensity drift prior to cardiac-band ($0.75$--$3.0\text{ Hz}$) peak extraction gated by chrominance energy and $\text{SNR} \ge 3.0\text{ dB}$.
 
-\paragraph{Optical Deblurring \& Raking-Light Relief.} Motion-blurred captures undergo iterative Richardson-Lucy deconvolution~\cite{richardson1972bayesian,lucy1974iterative} $I^{(k+1)} = I^{(k)} \cdot \big((B / (I^{(k)} * K)) * K^{\top}\big)$ along directional exposure PSF $K$, while faint thermal receipts and notepad indentations are amplified via local high-pass raking-relief shading.
-
-\subsection{Rigid-Body Acoustics, Kinematics \& Viseme Timing}
-\paragraph{Ballistic Flight-Time Inversion.} From $48\text{ kHz}$ spectral-flux collision onsets $\{t_1, \dots, t_M\}$ with inter-bounce intervals $\Delta t_k = t_{k+1} - t_k$, gravitational kinematics yields exact apex heights and coefficient of restitution without camera calibration:
-\begin{equation}
-  z_k = \frac{1}{8} g \Delta t_k^2, \qquad e_k = \frac{\Delta t_{k+1}}{\Delta t_k}.
-\end{equation}
-
-\paragraph{Card-Shuffle, Pen-Lever \& Silent Viseme Kinematics.} \texttt{analyze\_card\_riffle} fuses high-frequency card-back gradient localization, $4\times$ contrast-stretched packet-edge valley counting, and $110\text{ ms}$ contiguous $48\text{ kHz}$ riffle-snap burst clustering. \texttt{trace\_pen\_kinematics} inverts upper pen-barrel fulcrum motion gated by high-frequency paper-friction audio energy into 2D vector strokes. \texttt{analyze\_lip\_kinematics} tracks oral-cavity dark-band aperture, lip stretch, and sub-pixel jaw drop to segment syllables and bilabial closures (\texttt{P/B/M}) into an 8-frame viseme contact sheet.
+\paragraph{Optical Deblurring, Raking-Light Relief \& Kinematics.} Motion-blurred captures undergo iterative Richardson-Lucy deconvolution~\cite{richardson1972bayesian,lucy1974iterative} $I^{(k+1)} = I^{(k)} \cdot \big((B / (I^{(k)} * K)) * K^{\top}\big)$ along directional exposure PSF $K$, while faint indentations are amplified via local high-pass raking-relief shading. \texttt{analyze\_card\_riffle}, \texttt{trace\_pen\_kinematics}, and \texttt{analyze\_lip\_kinematics} fuse frame-domain motion tracking with $48\text{ kHz}$ transient energy and oral-cavity viseme geometry.
 
 \subsection{Zero-Hallucination Geometric \& Archival Restoration}
-\paragraph{2-Opt Shredded Strip Solver \& 8-DOF Homography.} Scattered paper strips are segmented and scored strictly on cross-boundary ink-row continuity ($\pm 3\text{ px}$ tolerance) plus an outer blank-margin prior, solved via multi-start 2-Opt TSP local search~\cite{croes1958method} without generating synthetic pixels. Skewed documents are rectified by solving the 8-DOF Direct Linear Transform homography $\mathbf{H}$~\cite{hartley2004mvg} followed by background illumination division.
+\paragraph{2-Opt Shredded Strip Solver \& 8-DOF Homography.} Scattered paper strips are segmented and scored strictly on cross-boundary ink-row continuity ($\pm 3\text{ px}$ tolerance) plus an outer blank-margin prior, solved via multi-start 2-Opt TSP local search~\cite{croes1958method} without generating synthetic pixels. Skewed documents are rectified via the 8-DOF Direct Linear Transform homography $\mathbf{H}$~\cite{hartley2004mvg} and illumination division.
 
-\paragraph{Archival B\&W Scratch Repair, ICAO ID Studio, Solar \& Musical Solvers.} \texttt{restore\_bw\_photo} flags $1$--$2\text{ px}$ emulsion scratches exceeding radius-2 ring interquartile thresholds, inpaints via undamaged ring medians, stretches $p_{02}..p_{98}$ silver-halide S-curve contrast, and applies luminance-zone colorization priors. \texttt{format\_id\_photo} computes soft border-color portrait mattes, equalizes left/right cheek illumination asymmetry, and crops to ISO/IEC 19794-5~\cite{iso19794_5} crown/eye-line ratios. \texttt{solve\_room\_solar\_blinds} couples NOAA solar position equations~\cite{reda2004solar} with 3D window-to-desk raycasting, while \texttt{reverse\_guitar\_tab} pairs normalized autocorrelation pitch tracking with minimum-shift fretboard optimization.
+\paragraph{Archival B\&W Repair, ICAO ID Studio, Solar \& Musical Solvers.} \texttt{restore\_bw\_photo} flags $1$--$2\text{ px}$ emulsion scratches via radius-2 ring interquartile thresholds and inpaints from undamaged medians. \texttt{format\_id\_photo} equalizes cheek illumination asymmetry and crops to ISO/IEC 19794-5~\cite{iso19794_5} ratios. \texttt{solve\_room\_solar\_blinds} couples NOAA solar position equations~\cite{reda2004solar} with 3D desk raycasting, while \texttt{reverse\_guitar\_tab} pairs autocorrelation pitch tracking with minimum-shift fretboard optimization.
 
-\section{Defense-in-Depth Local Security \& Authorized-Use Guardrails}
-Because physical capture tools bridge local filesystems and LAN sockets, REAL underwent four rounds of adversarial security verification: (1) all LAN/Studio endpoints require a cryptographic 96-bit pairing token even on loopback, enforcing strict same-origin scheme/host/port checks and \texttt{Content-Type: application/json} to defeat DNS rebinding and cross-site requests; (2) \texttt{/api/artifact} resolves \texttt{realpath} prior to sandbox containment and rejects hard links and FIFOs; (3) \texttt{.real} bundle admission opens \texttt{manifest.json} atomically with \texttt{O\_NOFOLLOW | O\_NONBLOCK}, verifies \texttt{fstat} regular-file invariants, and refuses symbolic links across every stream component; and (4) unauthorized third-party scopes fail closed in code (\texttt{privacy\_guardrail\_refused}).
+\section{Defense-in-Depth Local Security \& Explicit Failure Contracts}
+Because physical capture tools bridge local filesystems, LAN sockets, and MCP agent configs, REAL enforces four hardened boundaries verified by 42 automated tests: (1) LAN/Studio and HTTP MCP endpoints require a 96-bit pairing token (or loopback-peer check) plus strict Host/Origin validation to defeat DNS rebinding and cross-site POSTs; (2) \texttt{/api/artifact} resolves \texttt{realpath} prior to sandbox containment and rejects symlinks, hard links, and FIFOs; (3) \texttt{.real} bundle admission opens \texttt{manifest.json} atomically with \texttt{O\_NOFOLLOW | O\_NONBLOCK}; and (4) client registration (\texttt{real setup --yes}) writes Codex MCP configs to official \texttt{\~{}/.codex/config.toml} and refuses to overwrite malformed JSON configs.
 
-\section{Experimental Evaluation (\texttt{REAL-Bench-15})}
-We evaluate REAL across all 16 quantitative tasks in \texttt{REAL-Bench-15} (reproducible via \texttt{node scripts/run-benchmark.mjs}) on an Apple Silicon CPU using Node.js v22, Python 3.15 stdlib, and FFmpeg 9.0. Table~\ref{tab:bench} summarizes analytical accuracy and wall-clock latency.
+\section{Experimental Evaluation (\texttt{REAL-Bench-15} \& Honesty Audit)}
+We evaluate REAL \texttt{v1.0.1} across all 16 quantitative tasks in \texttt{REAL-Bench-15} (reproducible via \texttt{npm run benchmark}) and 4 negative-input regression fixtures on Apple Silicon CPU (Node.js v22, Python 3 stdlib, FFmpeg).
 
 \begin{table}[htbp]
 \centering
 \small
-\caption{Quantitative results on \texttt{REAL-Bench-15}. Every task produces identical \texttt{ev\_<sha256>} digests across repeated runs (100\% determinism). Mean latency: $221.5\text{ ms}$; median: $239.2\text{ ms}$.}
+\caption{Quantitative results on \texttt{REAL-Bench-15} (\texttt{v1.0.1}). Every task produces identical \texttt{ev\_<sha256>} digests across two distinct output directories (16/16 cross-directory invariance). Mean latency: $223.8\text{ ms}$; median: $223.8\text{ ms}$.}
 \label{tab:bench}
 \begin{tabular}{@{}lllcrr@{}}
 \toprule
 \textbf{ID} & \textbf{Physical / Visual Task} & \textbf{Ground Truth} & \textbf{REAL Output} & \textbf{Error} & \textbf{Time (ms)} \\
 \midrule
-B01 & CMOS Rolling-Shutter Scope & $480.0\text{ Hz}$ & $488.28\text{ Hz}$ & $1.72\%$ & $292.6$ \\
-B02 & 2-Opt Shredded Receipt (5 strips) & \texttt{[1,3,4,0,2]} & \texttt{[1,3,4,0,2]} & $0\text{ strips}$ & $143.6$ \\
-B03 & 8-DOF Homography Unwarp & Flat Quad & $352\times 249\text{ px}$ & $0.0\text{ px DLT}$ & $299.8$ \\
-B04 & POS Optical Pulse Demo & $72.0\text{ BPM}$ & $71.7\text{ BPM}$ ($15.2\text{ dB}$) & $0.30\text{ BPM}$ & $212.8$ \\
-B05 & Raking-Light Notepad Relief & $>5.0\times$ Gain & $27.52\times$ Gain & Exact & $186.7$ \\
-B06 & Richardson-Lucy Motion Deblur & $9\text{ px}$ PSF & $1.12\times$ Gain & 10 RL iters & $260.9$ \\
-B07 & $48\text{ kHz}$ Ballistic Bounce VAR & $e = 0.7500$ & $e = 0.7509$ & $0.0009$ & $165.4$ \\
-B08 & Acoustic Tap Tomography & $156.0\text{ Hz}$ & $155.27\text{ Hz}$ & $0.73\text{ Hz}$ & $141.5$ \\
-B09 & Mechanical Watch Timegrapher & $28,800\text{ BPH}$ & $28,800\text{ BPH}$ & $0.0\text{ s/day}$ & $161.8$ \\
-B10 & Guitar Pitch-to-6-String Tab & 6-Note Riff & 7 Notes + TAB & $1\text{ onset}$ & $297.5$ \\
-B11 & NOAA 3D Room Solar Raycast & Glare Cut & $114.8\text{ cm}$ ($27.4^\circ$) & Exact & $71.0$ \\
-B12 & 3-Panel Card Riffle Forensics & $x{=}188, 24\text{ snaps}$ & $x{=}189, 24\text{ snaps}$ & $1\text{ px}, 0\text{ snaps}$ & $295.9$ \\
-B13 & Off-Camera Pen-Lever Strokes & 3 Strokes & 3 Strokes SVG & $0\text{ strokes}$ & $314.2$ \\
-B14 & Silent Lip \& Jaw Visemes & 4 Syllables & 4 Syllables ($1.33/\text{s}$) & $0\text{ syllables}$ & $183.5$ \\
-B15 & ICAO Studio ID Photo & $295\times 413\text{ px}$ & $295\times 413\text{ px}$ & $0\text{ px}$ & $277.6$ \\
-B16 & Archival B\&W Scratch Repair & 3 Lines + 5 Dust & $627\text{ px}$ + Color & Ring-IQR & $239.2$ \\
+B01 & CMOS Rolling-Shutter Scope & $480.0\text{ Hz}$ & $488.28\text{ Hz}$ & $1.72\%$ & $234.7$ \\
+B02 & 2-Opt Shredded Receipt (5 strips) & \texttt{[1,3,4,0,2]} & \texttt{[1,3,4,0,2]} & $0\text{ strips}$ & $145.9$ \\
+B03 & 8-DOF Homography Unwarp & Flat Quad & $352\times 249\text{ px}$ & $0.0\text{ px DLT}$ & $298.9$ \\
+B04 & POS Optical Pulse Demo & $72.0\text{ BPM}$ & $71.7\text{ BPM}$ ($15.23\text{ dB}$) & $0.30\text{ BPM}$ & $212.8$ \\
+B05 & Raking-Light Notepad Relief & $>5.0\times$ Gain & $27.52\times$ Gain & Exact & $189.1$ \\
+B06 & Richardson-Lucy Motion Deblur & $9\text{ px}$ PSF & $1.12\times$ Gain & 10 RL iters & $265.1$ \\
+B07 & $48\text{ kHz}$ Ballistic Bounce VAR & $e = 0.7500$ & $e = 0.7509$ ($\hat{t}_4$ err $1.5\text{ ms}$) & $0.0009$ & $197.3$ \\
+B08 & Acoustic Tap Tomography & $156.0\text{ Hz}$ & $155.27\text{ Hz}$ & $0.73\text{ Hz}$ & $142.4$ \\
+B09 & Mechanical Watch Timegrapher & $28,800\text{ BPH}$ & $28,800\text{ BPH}$ & $0.0\text{ s/day}$ & $162.0$ \\
+B10 & Guitar Pitch-to-6-String Tab & 6-Note Riff & 7 Notes + TAB & $1\text{ onset}$ & $295.4$ \\
+B11 & NOAA 3D Room Solar Raycast & Glare Cut & $114.8\text{ cm}$ ($27.37^\circ$) & Exact NOAA & $63.5$ \\
+B12 & 3-Panel Card Riffle Forensics & $x{=}188, 24\text{ snaps}$ & $x{=}189, 24\text{ snaps}$ & $1\text{ px}, 0\text{ snaps}$ & $299.9$ \\
+B13 & Off-Camera Pen-Lever Strokes & 3 Strokes & 3 Strokes SVG & $0\text{ strokes}$ & $357.9$ \\
+B14 & Silent Lip \& Jaw Visemes & 4 Syllables & 4 Syllables ($1.33/\text{s}$) & $0\text{ syllables}$ & $191.7$ \\
+B15 & ICAO Studio ID Photo & $295\times 413\text{ px}$ & $295\times 413\text{ px}$ & $0\text{ px}$ & $270.7$ \\
+B16 & Archival B\&W Scratch Repair & 3 Lines + 5 Dust & $627\text{ px}$ + Color & Ring-IQR & $254.3$ \\
 \bottomrule
 \end{tabular}
 \end{table}
 
+\begin{table}[htbp]
+\centering
+\small
+\caption{Live stdio MCP \texttt{tools/list} serialized wire-byte overhead and negative-input honesty regression suite (\texttt{[P0-HONESTY]}, 4/4 passing in \texttt{v1.0.1}).}
+\label{tab:mcp}
+\begin{tabular}{@{}lrrl@{}}
+\toprule
+\textbf{MCP Profile / Negative Audit Case} & \textbf{Tools / Input} & \textbf{Wire Bytes / Status} & \textbf{Verified Outcome} \\
+\midrule
+Full catalog (\texttt{profile=full}) & 21 tools & $24,040\text{ B}$ & Baseline eager registration \\
+Default \texttt{hot-cold} catalog & 7 core tools & $6,088\text{ B}$ & \textbf{74.7\% wire-byte reduction} \\
+After loading 1 domain solver & 8 tools & $7,343\text{ B}$ & Incremental via \texttt{list\_changed} \\
+\midrule
+2.0\,s pure silence WAV & \texttt{rigid\_body\_acoustics} & \texttt{insufficient\_signal} & Returns \texttt{null} (fixed old \texttt{e=0.76} fallback) \\
+Single impact WAV & \texttt{rigid\_body\_acoustics} & \texttt{insufficient\_signal} & Returns \texttt{null} without decay fabrication \\
+Uniform flat gray PNG & \texttt{rolling\_shutter} & \texttt{insufficient\_modulation} & Returns \texttt{null} (fixed old \texttt{95.02 Hz}) \\
+Uniform constant RGB MP4 & \texttt{rppg\_pulse} & \texttt{insufficient\_signal} & Returns \texttt{null} (fixed old \texttt{45.7 BPM}) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Limitations \& Future Work}
+\texttt{REAL-Bench-15} currently evaluates synthetic ground-truth fixtures designed to isolate analytical precision, cryptographic invariance, and negative-input failure contracts. Real-world smartphone recordings introduce room reverberation, clipped microphone preamps, variable auto-exposure flicker, and multi-source motion noise. Future work will release an annotated real-device smartphone benchmark comparing unassisted VLM estimation against REAL-grounded agent tool calling across physical metrology tasks.
+
 \section{Conclusion}
-REAL demonstrates that pairing multimodal AI agents with deterministic, zero-dependency physical sensor solvers transforms commodity smartphones into rigorous scientific instruments. By uniting cryptographic evidence provenance (\texttt{ev\_<sha256>}), progressive MCP tool discovery, and Cyan HUD visual proofs under an open MIT license, REAL establishes an extensible foundation for verifiable physical-world AI reasoning.
+REAL demonstrates that pairing multimodal AI agents with deterministic, zero-dependency physical sensor solvers transforms commodity smartphones into verifiable scientific instruments. By uniting cross-directory cryptographic provenance (\texttt{ev\_<sha256>}), explicit signal-insufficiency failure contracts, progressive MCP tool discovery ($74.7\%$ wire-byte reduction), and a zero-install browser mic lab under an MIT license, REAL establishes a reproducible foundation for physically grounded AI reasoning.
 
 \bibliographystyle{plain}
 \bibliography{references}

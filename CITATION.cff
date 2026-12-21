@@ -6,10 +6,10 @@ authors:
   - alias: "chatjesus"
     name: "REAL Contributors"
 repository-code: "https://github.com/chatjesus/rea-life"
-url: "https://github.com/chatjesus/rea-life"
+url: "https://chatjesus.github.io/rea-life/"
 license: MIT
-version: "1.0.0"
-date-released: "2026-12-18"
+version: "1.0.1"
+date-released: "2026-12-21"
 keywords:
   - physical-ai
   - multimodal-agents
@@ -24,4 +24,4 @@ preferred-citation:
   authors:
     - name: "REAL Contributors (chatjesus)"
   year: 2026
-  url: "https://github.com/chatjesus/rea-life/blob/main/paper/PAPER_FULL.md"
+  url: "https://github.com/chatjesus/rea-life/blob/main/paper/real_arxiv_preprint.pdf"

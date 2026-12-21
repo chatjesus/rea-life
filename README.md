@@ -15,11 +15,10 @@ Measure a bouncing ball's height from sound, predict the next impact before it l
 [![MCP Server](https://img.shields.io/badge/MCP-74.7%25%20smaller%20wire%20payload-18f29c?style=flat-square)](server.json)
 [![Glama MCP Server](https://glama.ai/mcp/servers/chatjesus/rea-life/badges/score.svg)](https://glama.ai/mcp/servers/chatjesus/rea-life)
 [![Hugging Face Space](https://img.shields.io/badge/Hugging%20Face-Mirror%20Space-ffb020?style=flat-square)](https://huggingface.co/spaces/chatjesus/rea-life)
-[![Paper](https://img.shields.io/badge/Paper-REAL--Bench--15%20(16%2F16)-00f0ff?style=flat-square)](paper/PAPER_FULL.md)
-
+[![Paper PDF](https://img.shields.io/badge/Paper%20PDF-REAL--Bench--15%20(16%2F16)-00f0ff?style=flat-square)](paper/real_arxiv_preprint.pdf)
 [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-chatjesus-rea-life-84de24de/badge.svg)](https://www.tensorblock.co/mcp/servers/github-chatjesus-rea-life-84de24de)
 
-<sub>**English** · [简体中文](docs/readme/README_zh.md) · [Live Browser Lab](https://chatjesus.github.io/rea-life/) · [Technical Paper](paper/PAPER_FULL.md) · [15 Experiments](docs/viral-scenarios-atlas.md) · [Architecture](docs/development/architecture.md)</sub>
+<sub>**English** · [简体中文](docs/readme/README_zh.md) · [Live Browser Lab](https://chatjesus.github.io/rea-life/) · [Preprint PDF](paper/real_arxiv_preprint.pdf) · [Markdown Paper](paper/PAPER_FULL.md) · [15 Experiments](docs/viral-scenarios-atlas.md) · [Architecture](docs/development/architecture.md)</sub>
 
 <br />
 
