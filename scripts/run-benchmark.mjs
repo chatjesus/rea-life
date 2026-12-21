@@ -10,6 +10,8 @@ import { tmpdir } from "node:os";
 import { join, resolve, dirname } from "node:path";
 import { performance } from "node:perf_hooks";
 import { fileURLToPath } from "node:url";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const EXAMPLES = resolve(REPO_ROOT, "examples");
@@ -20,7 +22,8 @@ const { HOT_TOOL_NAMES, discoverToolsInputShape } = await import(
   resolve(REPO_ROOT, "dist/contracts/catalogDiscovery.js")
 );
 
-const outDir = mkdtempSync(join(tmpdir(), "real-bench-"));
+const outDirA = mkdtempSync(join(tmpdir(), "real-bench-a-"));
+const outDirB = mkdtempSync(join(tmpdir(), "real-bench-b-"));
 const session = new PhysicalSession();
 
 const tasks = [
@@ -214,13 +217,13 @@ const tasks = [
 const rows = [];
 for (const t of tasks) {
   const t0 = performance.now();
-  const res = await session.executeTool(t.tool, { ...t.args, output_dir: outDir });
+  const res = await session.executeTool(t.tool, { ...t.args, output_dir: outDirA });
   const latencyMs = Number((performance.now() - t0).toFixed(1));
   if (!res.ok) {
     throw new Error(`Benchmark ${t.id} (${t.tool}) failed: ${res.error.message}`);
   }
   const ev = res.value.evidence;
-  const evCheck = await session.executeTool(t.tool, { ...t.args, output_dir: outDir });
+  const evCheck = await session.executeTool(t.tool, { ...t.args, output_dir: outDirB });
   const deterministic = evCheck.ok && evCheck.value.evidence.evidence_id === ev.evidence_id;
   const outcome = t.evaluate(ev.normalized_result);
   rows.push({
@@ -237,52 +240,66 @@ for (const t of tasks) {
   });
 }
 
-// Measure progressive catalog initial schema overhead savings
-const serializeContract = (c) =>
-  JSON.stringify({
-    name: c.name,
-    title: c.title,
-    description: c.description,
-    params: Object.keys(c.inputShape),
-    examples: c.examples,
+// Measure REAL production stdio MCP `tools/list` serialized JSON wire bytes (full vs hot-cold)
+const measureStdioToolsListBytes = async (profile) => {
+  const transport = new StdioClientTransport({
+    command: process.execPath,
+    args: [resolve(REPO_ROOT, "scripts/real.mjs"), "mcp"],
+    env: { ...process.env, REAL_MCP_TOOL_CATALOG_PROFILE: profile },
+    stderr: "pipe",
   });
+  const client = new Client({ name: "real-bench-meter", version: "1.0.0" }, { capabilities: {} });
+  try {
+    await client.connect(transport);
+    const listed = await client.listTools();
+    const wireBytes = Buffer.byteLength(JSON.stringify(listed), "utf8");
+    return { toolCount: listed.tools.length, wireBytes };
+  } finally {
+    await transport.close().catch(() => undefined);
+  }
+};
 
-const fullBytes = ALL_TOOL_CONTRACTS.reduce((s, c) => s + Buffer.byteLength(serializeContract(c)), 0);
-const hotBytes =
-  ALL_TOOL_CONTRACTS.filter((c) => HOT_TOOL_NAMES.has(c.name)).reduce(
-    (s, c) => s + Buffer.byteLength(serializeContract(c)),
-    0,
-  ) +
-  Buffer.byteLength(
-    JSON.stringify({
-      name: "discover_tools",
-      params: Object.keys(discoverToolsInputShape),
-    }),
-  );
-const savingsPct = Number((((fullBytes - hotBytes) / fullBytes) * 100).toFixed(1));
+const fullWire = await measureStdioToolsListBytes("full");
+const hotWire = await measureStdioToolsListBytes("hot-cold");
+const savingsPct = Number(
+  (((fullWire.wireBytes - hotWire.wireBytes) / fullWire.wireBytes) * 100).toFixed(1),
+);
+
 const meanLatencyMs = Number(
   (rows.reduce((s, r) => s + r.latency_ms, 0) / rows.length).toFixed(1),
 );
-const medianLatencyMs = [...rows].sort((a, b) => a.latency_ms - b.latency_ms)[
-  Math.floor(rows.length / 2)
-].latency_ms;
+const sortedLat = rows.map((r) => r.latency_ms).sort((a, b) => a - b);
+const mid = Math.floor(sortedLat.length / 2);
+const medianLatencyMs = Number(
+  (
+    sortedLat.length % 2 === 0
+      ? (sortedLat[mid - 1] + sortedLat[mid]) / 2
+      : sortedLat[mid]
+  ).toFixed(1),
+);
+const detPassed = rows.filter((r) => r.deterministic_hash).length;
+const detPct = Number(((detPassed / rows.length) * 100).toFixed(1));
 
 const summary = {
-  benchmark: "REAL-Bench-15 (16 Quantitative Evaluations)",
+  benchmark: "REAL-Bench-15 (16 Synthetic Ground-Truth Evaluations)",
   all_passed: rows.every((r) => r.pass),
   pass_rate: `${rows.filter((r) => r.pass).length}/${rows.length}`,
-  deterministic_hash_invariance: "100%",
+  deterministic_hash_invariance: `${detPassed}/${rows.length} (${detPct}% cross-dir)`,
   mean_latency_ms: meanLatencyMs,
   median_latency_ms: medianLatencyMs,
   mcp_schema_overhead: {
-    full_catalog_bytes: fullBytes,
-    hot_cold_initial_bytes: hotBytes,
+    measurement_method: "live stdio MCP tools/list JSON wire bytes",
+    full_catalog_tools: fullWire.toolCount,
+    full_catalog_bytes: fullWire.wireBytes,
+    hot_cold_initial_tools: hotWire.toolCount,
+    hot_cold_initial_bytes: hotWire.wireBytes,
     initial_context_reduction_pct: savingsPct,
   },
   results: rows,
 };
 
-rmSync(outDir, { recursive: true, force: true });
+rmSync(outDirA, { recursive: true, force: true });
+rmSync(outDirB, { recursive: true, force: true });
 
 if (process.argv.includes("--write")) {
   const targetJson = resolve(REPO_ROOT, "paper/benchmark_results.json");

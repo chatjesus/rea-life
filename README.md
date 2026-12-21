@@ -1,135 +1,130 @@
 <div align="center">
 
-# REAL (`rea-life`): Reverse Engineer Anything in Life
+# REAL (`rea-life`)
 
-**Local-First Physical-World Forensics & Smartphone Sensor HUD — Point your smartphone camera at reality and extract deterministic physical evidence (`ev_<sha256>`), down to the millisecond and millimeter.**
+**Give your AI agent a physics lab.**
 
-Inspired by the clean-architecture MCP microkernel of [morluto/rea](https://github.com/morluto/rea), **REAL** pairs a **Desktop + Smartphone PWA Studio (`real studio --tls`)**, **5-Second QR Camera/Sensor Pairing (`real pair --tls`)**, and **15 Deterministic Physical/Optical/Acoustic/Vision Solvers** with **MCP (`stdio` + Streamable HTTP) + CLI + Agent Skills**.
+*I gave a computer three sounds. It predicted the fourth.*
 
-[![CI](https://github.com/chatjesus/rea-life/actions/workflows/ci.yml/badge.svg)](https://github.com/chatjesus/rea-life/actions/workflows/ci.yml)
-[![Paper & REAL-Bench-15](https://img.shields.io/badge/Paper-REAL--Bench--15%20(16%2F16)-00f0ff?style=flat-square)](paper/PAPER_FULL.md)
-[![MIT license](https://img.shields.io/badge/license-MIT-00f0ff?style=flat-square)](LICENSE)
-[![MCP Server](https://img.shields.io/badge/MCP-22%20tools%20hot--cold-18f29c?style=flat-square)](server.json)
+Measure a bouncing ball's height from sound, predict the next impact before it lands, analyze display light flicker from a single photo, stitch torn strips with zero fabricated pixels, and turn guitar recordings into 6-string tabs — **100% locally, zero external API keys, ~224 ms on CPU.**
+
+[![Try in Browser](https://img.shields.io/badge/%E2%96%B6%20Live%20Browser%20Lab-Try%20with%20Your%20Mic%20(Zero%20Install)-00f0ff?style=for-the-badge)](https://chatjesus.github.io/rea-life/)
+[![CI](https://img.shields.io/github/actions/workflow/status/chatjesus/rea-life/ci.yml?branch=main&style=for-the-badge&label=CI)](https://github.com/chatjesus/rea-life/actions/workflows/ci.yml)
+[![MIT License](https://img.shields.io/badge/License-MIT-18f29c?style=for-the-badge)](LICENSE)
+
+[![MCP Server](https://img.shields.io/badge/MCP-74.7%25%20smaller%20wire%20payload-18f29c?style=flat-square)](server.json)
 [![Glama MCP Server](https://glama.ai/mcp/servers/chatjesus/rea-life/badges/score.svg)](https://glama.ai/mcp/servers/chatjesus/rea-life)
-[![Node.js](https://img.shields.io/badge/node-%3E%3D20.12-ffb020?style=flat-square)](package.json)
+[![Hugging Face Space](https://img.shields.io/badge/Hugging%20Face-Mirror%20Space-ffb020?style=flat-square)](https://huggingface.co/spaces/chatjesus/rea-life)
+[![Paper](https://img.shields.io/badge/Paper-REAL--Bench--15%20(16%2F16)-00f0ff?style=flat-square)](paper/PAPER_FULL.md)
 
-<sub>**English** · [简体中文](docs/readme/README_zh.md) · [Technical Paper & `REAL-Bench-15`](paper/PAPER_FULL.md) · [15 Physical Scenarios](docs/viral-scenarios-atlas.md) · [Architecture](docs/development/architecture.md) · [Security](SECURITY.md)</sub>
+<sub>**English** · [简体中文](docs/readme/README_zh.md) · [Live Browser Lab](https://chatjesus.github.io/rea-life/) · [Technical Paper](paper/PAPER_FULL.md) · [15 Experiments](docs/viral-scenarios-atlas.md) · [Architecture](docs/development/architecture.md)</sub>
 
 <br />
 
-<img src="docs/assets/real_showcase_reel.gif" alt="REAL 7-scene physical & visual reverse-engineering HUD showcase" width="820" />
+<img src="docs/assets/real_showcase_reel.gif" alt="REAL predicting the 4th bounce from 3 acoustic impacts with 1.5ms error" width="820" />
 
-<sub>REAL executing 7 deterministic solvers locally on CPU (~230 ms mean latency): 48kHz ballistic bounce VAR ($e = 0.7509$), zero-hallucination 2-Opt shredded receipt puzzle, 50kHz CMOS rolling-shutter PWM oscilloscope, 8-frame silent viseme sheet, local ICAO ID photo relighting, archival B&W scratch repair, and 6-string guitar tablature — all with content-addressed `ev_<sha256>` provenance.</sub>
+<sub>**3 sounds in → 4th bounce predicted before it hits.** From impacts #1–#3 (`0.150s`, `0.750s`, `1.200s`), REAL computes apex height $h = g\Delta t^2/8$ (`44.1 cm`), restitution $e = 0.7509$, and predicts impact #4 at `1.5375s` (measured `1.5360s`, **1.5 ms error**). [Download the 48kHz WAV](examples/bouncing_ball_e075.wav) · [Watch 15s MP4 with sound](docs/assets/real_bounce_prediction_demo.mp4) · [Try live with your own microphone →](https://chatjesus.github.io/rea-life/)</sub>
 
 </div>
 
 ---
 
-## Quickstart in 10 Seconds (Zero External API Keys Required)
+## Why REAL?
 
-All computation runs **100% locally** on your own machine using Node.js, Python 3 stdlib, and FFmpeg — no cloud uploads, no telemetry, and no external API keys required.
+When you pass compressed 24–30 fps video or audio straight to a multimodal LLM and ask quantitative physical questions, frame tokenizers alias away sub-millisecond timing and models guess plausible-looking numbers.
+
+**REAL** bridges commodity smartphone sensors (`50 kHz` CMOS row readout, `48 kHz` LinearPCM audio, `200 Hz` IMU) and **15 deterministic Python 3 stdlib + FFmpeg physics solvers** into one **CLI, Desktop/Mobile Studio, and progressive MCP server** for Claude Code, Codex, and Cursor:
+
+- **Zero heavy ML dependencies**: Pure Python 3 stdlib + `ffmpeg` pipes (~224 ms mean CPU latency, 0 GB VRAM, zero cloud uploads).
+- **Honest failure states**: Silence, single taps, flat photos, and uniform video return explicit `insufficient_signal` / `null` — never fabricated fallback numbers.
+- **Content-addressed provenance (`ev_<sha256>`)**: Separates `observed`, `derived`, and `inferred` claims with SI units, `±` uncertainty bounds, and cross-directory hash invariance (`16/16`).
+- **74.7% smaller MCP initial payload**: Live stdio `tools/list` starts with 7 hot tools (`6,088 bytes`) instead of 21 full tools (`24,040 bytes`), dynamically enabling domain solvers via `discover_tools`.
+
+---
+
+## Reproduce the Experiment Locally (30 Seconds)
+
+**Prerequisites**: Node.js `>= 20.12`, Python `3.10+`, and `ffmpeg` (`ffprobe`). Local HTTPS QR phone pairing also uses `openssl`.
 
 ```bash
 git clone https://github.com/chatjesus/rea-life.git
 cd rea-life
 npm install && npm run build
 
-# 1. Launch Desktop + Mobile PWA Studio with scannable Terminal QR Code & Auto-HTTPS (iOS Safari live camera + 200Hz IMU)
+# 1. Reproduce the 3-sound -> 4th bounce prediction on the checked-in 48kHz WAV
+node scripts/real.mjs solve-rigid-body-acoustics examples/bouncing_ball_e075.wav --json
+
+# 2. Launch Bilingual Desktop + Smartphone QR Studio (Auto-HTTPS on your LAN)
 npm run studio:tls
 
-# 2. Verify production stdio MCP handshake, 22-tool progressive catalog & Python/FFmpeg bridges
+# 3. Verify production stdio MCP handshake & progressive discovery
 npm run mcp:doctor
+```
 
-# 3. Register REAL into Claude Code, Codex, or Cursor (preview first with --dry-run)
-node scripts/real.mjs setup --dry-run
+### Connect to Claude Code, Codex, or Cursor (One Command)
+
+```bash
+# Registers rea-life cleanly into Claude (~/.claude.json), Cursor (~/.cursor/mcp.json), and Codex (~/.codex/config.toml)
 node scripts/real.mjs setup --yes
-
-# 4. Or run stateful Streamable HTTP MCP server (loopback + DNS-rebinding protected)
-npm run mcp:http
 ```
 
-> **Docker, Hugging Face Space & Glama Directory**: Run inside an isolated Linux container via [Dockerfile](Dockerfile) / [docker-compose.yml](docker-compose.yml), deploy a zero-install browser playground via [apps/hf-space/](apps/hf-space/README.md), or inspect REAL's 22-tool schema, quality score, and [MCP Inspector](https://glama.ai/mcp/inspector) preview on the **[Glama MCP Directory](https://glama.ai/mcp/servers/chatjesus/rea-life)**. To reproduce all 16 quantitative benchmark evaluations from our paper, run `npm run benchmark`.
+Then try asking your agent:
+> *"Analyze `examples/bouncing_ball_e075.wav`. Show the impact timestamps, rebound heights, predicted 4th impact, and uncertainty."*
+> *"Analyze `examples/guitar_riff_a_minor.wav` and return a playable 6-string ASCII guitar tab."*
+> *"Inspect `examples/pwm_480hz_screen.png` for periodic rolling-shutter bands and explain how `sensor_readout_ms` calibration affects frequency."*
 
 ---
 
-## 15 Physical & Visual Reverse-Engineering Modules (22 MCP / CLI Tools)
+## 15 Local Solvers (3 Pillars)
 
-| # | Module (`MCP / CLI`) | Physical Capability | Sensor Channels |
-| :-: | :--- | :--- | :--- |
-| **01** | `analyze_card_riffle` | **3-Panel Tabletop Card Kinematics**: Protruding insert localization, 4x cut-packet edge zoom, 48kHz riffle burst lock (stage-magic & physics study) | `120/240fps` Camera + `48kHz` PCM |
-| **02** | `analyze_lip_kinematics` | **Silent Lip & Jaw Viseme Kinematics**: Frame-accurate aperture, jaw drop & 8-frame contact sheet for accessibility, archival silent film & dub-sync (fail-closed outside authorized contexts) | `24–60fps` Camera |
-| **03** | `format_id_photo` | **Studio ID & Passport Photo Formatter**: Foreground portrait matte, left/right side-light equalization & ICAO 1-inch/2-inch/US Visa/EU Passport framing | Smartphone Camera |
-| **04** | `restore_bw_photo` | **Archival B&W Restoration & Colorization**: Radius-2 ring-IQR scratch/dust inpainting, silver-halide S-curve recovery & spectral zone colorization | Macro Camera / Scan |
-| **05** | `reconstruct_shredded_document` | **Shredded Document Puzzle**: Zero-hallucination ink-aware + outer-margin 2-opt TSP strip reconstruction | Overhead Macro Camera |
-| **06** | `unwarp_document` | **8-DOF Homography Unwarp**: Detects skewed paper corners, solves exact DLT projective $\mathbf{H}$ & flattens uneven shadows | Camera + Optional LiDAR |
-| **07** | `decode_rolling_shutter` | **30kHz Optical Oscilloscope**: Demodulates CMOS scanline readout into ~50kHz PWM flicker Hz & IEEE Std 1789-2015 eye-safety tier | CMOS Rolling Shutter (`14.8ms`) |
-| **08** | `enhance_optical_forensics` | **Optical Deblur & Raking Relief**: Iterative Richardson-Lucy motion PSF deconvolution + raking-light faded receipt/indentation enhancer | Torch + `200Hz` Gyro IMU |
-| **09** | `measure_rppg_pulse` | **Optical rPPG Signal Demo (Non-Medical)**: Wang POS color projection + zero-padded cardiac FFT (`45–180 BPM` + SNR dB; educational demo only) | RGB Camera (`24–30fps`) |
-| **10** | `solve_room_solar_blinds` | **Room Solar Glare Raycaster**: NOAA solar elevation/azimuth + 3D window-to-desk blind drop calculator (`cm`) | LiDAR / Compass + Geometry |
-| **11** | `reverse_guitar_tab` | **Guitar Performance to 6-String Tab**: 48kHz normalized autocorrelation pitch tracker + ergonomic fretboard ASCII tablature | `48kHz` Audio + Video |
-| **12** | `trace_pen_kinematics` | **Hardware-Free Smart Pen**: Tracks upper pen-barrel lever motion + paper-scratch audio to reconstruct off-camera handwriting SVG | Camera + `48kHz` Mic |
-| **13** | `solve_rigid_body_acoustics` | **3D Sports VAR & Rigid-Body Acoustics**: Solves bounce apex heights, restitution $e$, and offline rigid-body laboratory distributions | Camera + `48kHz` Audio |
-| **14** | `analyze_vibro_acoustics` | **Everyday Acoustic Diagnostics**: Produce/tile tap resonance tomography (`Hz`), mechanical watch timegrapher (`BPH`, `s/day`), RPM | `48kHz` PCM Mic |
-| **15** | `audit_privacy_exposure` | **Pre-Publish Media Privacy Shield**: Scans *your own* media for reflection glints, hand-motion exposure & low-strength pixelation; exports opaque black-box masks | Camera + Mic (Fail-Closed) |
+### Pillar I — High-Frequency Sensor Physics VLMs Cannot See
+| Solver | What It Computes Locally | CLI Example |
+| :--- | :--- | :--- |
+| **`solve_rigid_body_acoustics`** | 48kHz bounce apex heights ($h = g\Delta t^2/8$), restitution ($e$), and 4th-impact prediction | `node scripts/real.mjs solve-rigid-body-acoustics examples/bouncing_ball_e075.wav` |
+| **`decode_rolling_shutter`** | Single-photo CMOS scanline band demodulation & IEEE 1789 flicker assessment | `node scripts/real.mjs decode-rolling-shutter examples/pwm_480hz_screen.png` |
+| **`analyze_vibro_acoustics`** | Mechanical watch timegrapher (BPH & s/day drift), tap tomography resonance, RPM tachometer | `node scripts/real.mjs analyze-vibro-acoustics examples/watch_escapement_28800bph.wav --mode watch_timegrapher` |
+| **`measure_rppg_pulse`** | Wang et al. POS chrominance projection optical pulse demo (rejects low-SNR frames) | `node scripts/real.mjs measure-rppg-pulse examples/rppg_72bpm_pulse.mp4` |
+| **`analyze_card_riffle`** | Synchronized 3-panel frame + 48kHz audio burst tabletop kinematics | `node scripts/real.mjs analyze-card-riffle examples/card_riffle_demo.mp4` |
 
----
+### Pillar II — Zero-Hallucination Document & Archival Optics
+| Solver | What It Computes Locally | CLI Example |
+| :--- | :--- | :--- |
+| **`reconstruct_shredded_document`** | Multi-start 2-Opt boundary continuity puzzle reconstruction (0 fabricated pixels) | `node scripts/real.mjs reconstruct-shredded-document examples/shredded_receipt_5strips.png` |
+| **`unwarp_document`** | 8-DOF DLT projective homography deskew + illumination shadow division | `node scripts/real.mjs unwarp-document examples/tilted_doc_quad.png` |
+| **`enhance_optical_forensics`** | Raking-light surface relief enhancement & 1D Richardson-Lucy PSF deblurring | `node scripts/real.mjs enhance-optical-forensics examples/faded_receipt_relief.png` |
+| **`restore_bw_photo`** | Ring-IQR scratch & dust pixel inpainting + archival sepia/color tonal recovery | `node scripts/real.mjs restore-bw-photo examples/vintage_bw_scratched.png` |
 
-## Visual Proof Gallery (100% Synthetic Benchmarks Rendered by REAL)
-
-<table>
-  <tr>
-    <td><img src="docs/assets/reconstructed_shred_document.png" alt="Shredded document reconstructed in exact order" width="380" /><br /><sub><b>Shred Puzzle</b>: 5 shuffled strips restored 100% accurately</sub></td>
-    <td><img src="docs/assets/unwarp_document_hud.png" alt="8-DOF Homography document unwarp" width="380" /><br /><sub><b>8-DOF Homography</b>: Skew & phone shadow eliminated</sub></td>
-  </tr>
-  <tr>
-    <td><img src="docs/assets/optical_raking_relief_hud.png" alt="Raking-light faded notepad enhancer" width="380" /><br /><sub><b>Raking-Light Relief</b>: Reveals faint receipt/notepad impressions</sub></td>
-    <td><img src="docs/assets/rppg_optical_pulse_hud.png" alt="71.7 BPM non-contact rPPG optical pulse demo" width="380" /><br /><sub><b>Optical rPPG Demo</b>: 71.7 BPM (SNR 15.2 dB) from synthetic video</sub></td>
-  </tr>
-  <tr>
-    <td><img src="docs/assets/room_solar_blinds_hud.png" alt="Room solar blind raycaster" width="380" /><br /><sub><b>Solar Blinds Raycast</b>: Exact 114.8 cm drop to clear desk glare</sub></td>
-    <td><img src="docs/assets/guitar_tab_fretboard_hud.png" alt="Guitar video/audio to fretboard tab" width="380" /><br /><sub><b>Guitar-to-Tab</b>: Ergonomic 6-string fretboard & ASCII TAB</sub></td>
-  </tr>
-  <tr>
-    <td><img src="docs/assets/lip_kinematics_viseme_hud.png" alt="Silent speech lip & jaw viseme kinematics" width="380" /><br /><sub><b>Lip &amp; Jaw Viseme HUD</b>: 8-frame contact sheet + syllable &amp; bilabial wave</sub></td>
-    <td><img src="docs/assets/bw_restoration_hud.png" alt="Archival B&W scratch inpainting and colorization" width="380" /><br /><sub><b>B&amp;W Restoration</b>: 627px scratches erased + tonal recovery &amp; colorize</sub></td>
-  </tr>
-  <tr>
-    <td colspan="2" align="center"><img src="docs/assets/id_photo_compliance_hud.png" alt="Studio ID photo relighting and ICAO alignment" width="460" /><br /><sub><b>Studio ID Photo</b>: Portrait matte, side-light symmetry balance &amp; ICAO 1-inch/2-inch/Visa framing</sub></td>
-  </tr>
-</table>
+### Pillar III — Local-First Everyday Utilities (Zero Cloud Upload)
+| Solver | What It Computes Locally | CLI Example |
+| :--- | :--- | :--- |
+| **`format_id_photo`** | 100% offline ICAO / 1-inch / 2-inch / US visa portrait crop, relighting & solid backdrop | `node scripts/real.mjs format-id-photo examples/casual_selfie_portrait.png --standard cn_1inch` |
+| **`reverse_guitar_tab`** | 48kHz onset + pitch-to-6-string fretboard optimizer & ASCII tablature export | `node scripts/real.mjs reverse-guitar-tab examples/guitar_riff_a_minor.wav` |
+| **`trace_pen_kinematics`** | Hardware-free smart pen: upper-barrel lever tracking + scratch audio stroke SVG | `node scripts/real.mjs trace-pen-kinematics examples/pen_barrel_writing.mp4` |
+| **`solve_room_solar_blinds`** | NOAA 3D room solar azimuth/elevation raycaster for exact glare-cut blind drop | `node scripts/real.mjs solve-room-solar-blinds --latitude 37.77 --longitude -122.42` |
+| **`analyze_lip_kinematics`** | Silent-clip viseme contact sheet & syllable rhythm for accessibility / dub-sync | `node scripts/real.mjs analyze-lip-kinematics examples/silent_lip_visemes.mp4` |
+| **`audit_privacy_exposure`** | Pre-publish personal media self-audit exporting an irreversible solid black mask | `node scripts/real.mjs audit-privacy-exposure examples/low_blur_redaction_post.png --intended-action self_audit` |
 
 ---
 
-## Architecture & Security Hardening
+## Benchmarks, Limitations & Honesty
 
-- **Content-Addressed Cryptographic Evidence (`src/domain/evidence.ts`)**: Immutable `ev_<sha256>` digests invariant to caller paths, separating `observed`, `derived`, and `inferred` facts with SI units and `±` uncertainty.
-- **Single-Contract Dual-Projection (`src/contracts/`)**: 21 Zod `ToolContract` definitions (+ `discover_tools` = 22 catalog tools) power MCP tools, 1:1 CLI commands (`real <tool-name>`), and REAL Studio.
-- **Hot-Cold Progressive Catalog (`src/server/ProgressiveToolCatalog.ts`)**: Advertises 6 hot session tools + `discover_tools` initially to save agent context, loading domain solvers on demand via `sendToolListChanged()`.
-- **32 KiB Delivery Budget (`src/server/ToolResultDelivery.ts`)**: Retains full series at `real://evidence/{evidence_id}` with cursor paging via `inspect_physical_view`.
-- **Defense-in-Depth Local Security ([SECURITY.md](SECURITY.md))**: Token required on every protected Studio route, strict same-origin Host/Origin anti-DNS-rebinding guards, `Content-Type: application/json` enforcement, sandboxed `/api/artifact` & `/api/analyze`, atomic `O_NOFOLLOW|O_NONBLOCK` manifest validation, HMAC-authenticated `python3 -I -B` compute bridge, and `0` npm audit vulnerabilities.
-- **Native Pro Mobile Blueprint (`apps/mobile-pro/`)**: Expo + `react-native-vision-camera` + Swift `AVFoundation`/`CoreMotion`/`ARKit` (`RealSensorRecorder.swift`) for shutter-locked `240fps` & LiDAR `.real` bundles.
+Reproduce all 16 synthetic ground-truth evaluations + live stdio MCP wire-byte measurements in ~4 seconds:
 
----
-
-## Paper, `REAL-Bench-15` & Citation
-
-Full formulations and evaluation tables are available in **[paper/PAPER_FULL.md](paper/PAPER_FULL.md)** (alongside camera-ready [arXiv LaTeX (`real_arxiv_preprint.tex`)](paper/real_arxiv_preprint.tex) and [JOSS (`paper.md`)](paper/paper.md) sources):
-- **Analytical Ground-Truth Accuracy**: **16 / 16 (100%)** pass rate across `REAL-Bench-15` (`npm run benchmark`), **100%** `ev_<sha256>` deterministic hash invariance.
-- **Zero-Dependency CPU Speed**: **230.8 ms** mean execution latency per solver using pure Python 3 stdlib + `ffmpeg` pipes.
-- **Agent Context Efficiency**: **78.3%** initial MCP schema payload reduction via `hot-cold` progressive tool discovery (`12,266 B` → `2,666 B`).
-
-```bibtex
-@misc{real2026,
-  title        = {REAL: Deterministic Physical-World Evidence Grounding for Multimodal Agents via Commodity Smartphone Sensors},
-  author       = {{REAL Contributors (chatjesus)}},
-  year         = {2026},
-  howpublished = {\url{https://github.com/chatjesus/rea-life}},
-  note         = {Open-source MCP & CLI physical sensor microkernel, v1.0.0}
-}
+```bash
+npm run benchmark
 ```
 
+- **Synthetic Regression Suite (`REAL-Bench-15`)**: `16/16` analytical checks pass; `16/16 (100%)` cross-directory `ev_<sha256>` hash invariance; `223.8 ms` mean / `223.8 ms` median CPU latency.
+- **Measured Live MCP Wire Savings**: `24,040 bytes` (21 tools, `REAL_MCP_TOOL_CATALOG_PROFILE=full`) → `6,088 bytes` (7 initial tools, default `hot-cold`) = **74.7% serialized JSON byte reduction**.
+- **Important Real-World Limitations**:
+  - `REAL-Bench-15` uses synthetic fixtures generated by `scripts/generate-examples.py` to test mathematical correctness deterministically; real smartphone recordings introduce room reverb, soft surfaces, curved paper shreds, and uncalibrated CMOS readout times (`sensor_readout_ms`).
+  - All 15 solvers intentionally use classical DSP and projective geometry rather than gigabyte neural weights. When a signal falls below physical detection thresholds (silence, flat image, low chrominance SNR), REAL reports `insufficient_signal` / `null` instead of guessing.
+
 ---
 
-## Responsible Use & Legal Notice
+## Architecture, Attribution & Contributing
 
-See [DISCLAIMER.md](DISCLAIMER.md) and [SECURITY.md](SECURITY.md). REAL enforces fail-closed scope guardrails in code (`audit_privacy_exposure` restricts to `self_audit`; `analyze_lip_kinematics` blocks `unauthorized_context`). Built strictly for lawful physics education, personal diagnostics, archival restoration, accessibility research, and pre-publish media self-review. Not affiliated with or endorsed by any third-party trademark owners.
+- Inspired by the clean-architecture MCP microkernel of [morluto/rea](https://github.com/morluto/rea), extended from software binaries to physical-world smartphone sensors.
+- Full technical write-up, equations, and BibTeX citation: [paper/PAPER_FULL.md](paper/PAPER_FULL.md) · [CITATION.cff](CITATION.cff).
+- Want to add a new zero-dependency physical solver (e.g., room RT60 clap acoustics, lens MTF50 sharpness, burst super-resolution)? Check open [Issues #1–#4](https://github.com/chatjesus/rea-life/issues) and [Discussions](https://github.com/chatjesus/rea-life/discussions).
+- Security & authorized-use policy: [SECURITY.md](SECURITY.md) · [DISCLAIMER.md](DISCLAIMER.md). MIT License.

@@ -151,9 +151,9 @@ def run_reconstruct_shredded_document(
                     improved = True
 
     total_w = sum(max(4, strip_boxes[idx][2] - strip_boxes[idx][0] + 1) for idx in best_order)
-    canvas = HudCanvas.blank(max(560, total_w + 32), norm_h + 76, DARK_BG)
+    canvas = HudCanvas.blank(max(600, total_w + 32), norm_h + 76, DARK_BG)
     canvas.draw_header_badge(
-        f"REAL // SHRED PUZZLE RECONSTRUCTION ({n} STRIPS)",
+        f"REAL // 2-OPT SHRED RECONSTRUCTION ({n} STRIPS)",
         f"ORDER:{'-'.join(str(i) for i in best_order)}  MEAN SEAM DIFF:{best_score/max(1,n-1):.1f}",
     )
 
@@ -257,13 +257,22 @@ def run_decode_rolling_shutter(
     spectrum = rfft_spectrum(detrended, sample_rate_hz)
     valid_bins = [(f, m) for f, m in spectrum if 90.0 <= f <= min(20000.0, sample_rate_hz * 0.45)]
     dom_freq, dom_mag = max(valid_bins, key=lambda bm: bm[1]) if valid_bins else (0.0, 0.0)
+    sorted_mags = sorted(m for _, m in valid_bins)
+    median_mag = sorted_mags[len(sorted_mags) // 2] if sorted_mags else 0.0
+    peak_prominence = (dom_mag / median_mag) if median_mag > 1e-12 else (float("inf") if dom_mag > 1e-6 else 0.0)
 
     p95 = sorted(detrended)[int(len(detrended) * 0.95)]
     p05 = sorted(detrended)[int(len(detrended) * 0.05)]
     mod_depth_pct = round(min(100.0, max(0.0, (p95 - p05) * 50.0)), 2)
 
-    # IEEE Std 1789-2015 risk assessment
-    if dom_freq >= 3125.0 or mod_depth_pct < 5.0:
+    has_modulation = mod_depth_pct >= 1.0 and dom_mag > 1e-4 and peak_prominence >= 3.5
+    signal_status = "measured" if has_modulation else "insufficient_modulation"
+    reported_freq: Optional[float] = round(dom_freq, 2) if has_modulation else None
+
+    # IEEE Std 1789-2015 risk assessment (only when periodic modulation is actually detected)
+    if not has_modulation:
+        risk_tier = "NO_MODULATION_DETECTED (Flat/unmodulated luminance)"
+    elif dom_freq >= 3125.0 or mod_depth_pct < 5.0:
         risk_tier = "NO_OBSERVABLE_EFFECT (IEEE 1789 Safe)"
     elif mod_depth_pct <= 0.08 * dom_freq:
         risk_tier = "LOW_RISK (IEEE 1789 Moderate)"
@@ -271,9 +280,10 @@ def run_decode_rolling_shutter(
         risk_tier = "HIGH_EYE_STRAIN_RISK (IEEE 1789 Flicker Hazard)"
 
     hud = HudCanvas.blank(760, 380, DARK_BG)
+    peak_label = f"{dom_freq:.1f}HZ" if reported_freq is not None else "NONE"
     hud.draw_header_badge(
-        f"REAL // 30KHZ CMOS ROLLING-SHUTTER OSCILLOSCOPE",
-        f"FS:{sample_rate_hz:.0f}HZ  PEAK:{dom_freq:.1f}HZ  DEPTH:{mod_depth_pct}%  {risk_tier.split()[0]}",
+        "REAL // CMOS ROLLING-SHUTTER BAND ANALYZER",
+        f"ROW_FS:{sample_rate_hz:.0f}HZ  PEAK:{peak_label}  DEPTH:{mod_depth_pct}%  {risk_tier.split()[0]}",
     )
     hud.draw_waveform_strip(
         16,
@@ -285,8 +295,14 @@ def run_decode_rolling_shutter(
         f"DEMODULATED SCANLINE OPTICAL WAVEFORM ({h} ROWS OVER {readout_ms}MS)",
     )
     hud.draw_rect_border(16, 222, 728, 140, CYAN, 1)
-    hud.draw_text(26, 232, f"FFT SPECTRUM PEAK = {dom_freq:.1f} HZ", AMBER, 1)
-    if valid_bins:
+    hud.draw_text(
+        26,
+        232,
+        f"FFT SPECTRUM PEAK = {dom_freq:.1f} HZ" if reported_freq is not None else "NO PERIODIC MODULATION DETECTED (FLAT IMAGE)",
+        AMBER,
+        1,
+    )
+    if valid_bins and has_modulation:
         max_m = max(m for _, m in valid_bins) or 1e-6
         show_bins = valid_bins[: min(180, len(valid_bins))]
         bw = 700.0 / max(1, len(show_bins))
@@ -299,9 +315,12 @@ def run_decode_rolling_shutter(
 
     return {
         "result": {
+            "signal_status": signal_status,
+            "row_readout_sample_rate_hz": round(sample_rate_hz, 1),
             "effective_optical_sample_rate_hz": round(sample_rate_hz, 1),
-            "dominant_flicker_frequency_hz": round(dom_freq, 2),
+            "dominant_flicker_frequency_hz": reported_freq,
             "modulation_depth_percent": mod_depth_pct,
+            "spectral_peak_prominence": round(min(999.0, peak_prominence), 2),
             "ieee_1789_eye_strain_assessment": risk_tier,
             "annotated_hud_png": hud_path,
         },
@@ -310,12 +329,16 @@ def run_decode_rolling_shutter(
                 "id": "m_pwm_flicker_hz",
                 "epistemic_tier": "derived",
                 "quantity": "optical_pwm_frequency",
-                "value": round(dom_freq, 2),
+                "value": reported_freq,
                 "unit": "Hz",
                 "uncertainty": {
-                    "plus_minus": round(dom_freq * 0.06, 2),
-                    "confidence_level": 0.92,
-                    "basis": f"CMOS row-readout calibration ({readout_ms}ms ± 0.8ms across {h} lines)",
+                    "plus_minus": round(dom_freq * 0.06, 2) if reported_freq is not None else None,
+                    "confidence_level": 0.92 if reported_freq is not None else 0.0,
+                    "basis": (
+                        f"CMOS row-readout calibration ({readout_ms}ms ± 0.8ms across {h} lines); scales inversely with sensor_readout_ms"
+                        if reported_freq is not None
+                        else "Modulation depth or spectral prominence below detection threshold"
+                    ),
                 },
                 "temporal_anchor": None,
                 "visual_proof_path": hud_path,
@@ -323,9 +346,9 @@ def run_decode_rolling_shutter(
         ],
         "raw_series": [{"row": i, "modulation": round(v, 5)} for i, v in enumerate(detrended)],
         "limitations": [
-            "Requires fast camera shutter speed (<= 1/1000s, e.g. pointing close to bright screen/LED) so exposure window does not low-pass filter high-frequency bands."
+            "Requires fast camera shutter speed (<= 1/1000s) and calibrated sensor_readout_ms; doubling sensor_readout_ms halves the estimated frequency while band spacing remains exact."
         ],
-        "unknowns": ["Exact device-specific CMOS readout time unless calibrated in .real manifest."],
+        "unknowns": ["Exact device-specific CMOS readout duration unless calibrated in .real manifest."],
     }
 
 

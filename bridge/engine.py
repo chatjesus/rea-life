@@ -73,7 +73,16 @@ def main() -> int:
         sys.stdout.write(json.dumps({"ok": False, "error": "Empty bridge request"}) + "\n")
         return 1
 
-    req = json.loads(raw_in)
+    try:
+        req = json.loads(raw_in)
+        if not isinstance(req, dict):
+            raise ValueError("Bridge request must be a JSON object")
+    except Exception as exc:
+        sys.stdout.write(
+            json.dumps({"ok": False, "error": f"Invalid bridge JSON request: {exc}"}) + "\n"
+        )
+        return 1
+
     operation = str(req.get("operation", ""))
     auth_mac = (
         hmac.new(token.encode("utf-8"), operation.encode("utf-8"), hashlib.sha256).hexdigest()
@@ -95,13 +104,12 @@ def main() -> int:
         )
         return 1
 
-    payload = req.get("payload") or {}
-    target = payload.get("target") or {}
-    params = payload.get("parameters") or {}
-    out_dir = str(payload.get("artifact_output_dir") or req.get("work_dir") or ".")
-    os.makedirs(out_dir, exist_ok=True)
-
     try:
+        payload = req.get("payload") or {}
+        target = payload.get("target") or {}
+        params = payload.get("parameters") or {}
+        out_dir = str(payload.get("artifact_output_dir") or req.get("work_dir") or ".")
+        os.makedirs(out_dir, exist_ok=True)
         out = handler(target, params, out_dir)
         envelope = {
             "ok": True,

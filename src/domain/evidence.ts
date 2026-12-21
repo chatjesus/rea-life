@@ -92,11 +92,32 @@ export const physicalEvidenceSchema = z.strictObject({
 
 export type PhysicalEvidence = z.infer<typeof physicalEvidenceSchema>;
 
+const ARTIFACT_PATH_KEY_RE =
+  /(?:^|_)(?:png|jpg|jpeg|svg|wav|mp4|mov|gif|path|file|dir|uri)$/i;
+
+const sanitizeSemanticResult = (value: unknown): unknown => {
+  if (Array.isArray(value)) {
+    return value.map(sanitizeSemanticResult);
+  }
+  if (value !== null && typeof value === "object") {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      if (ARTIFACT_PATH_KEY_RE.test(k) && (typeof v === "string" || v === null)) {
+        continue;
+      }
+      out[k] = sanitizeSemanticResult(v);
+    }
+    return out;
+  }
+  return value;
+};
+
 /**
  * Computes content-addressed `ev_<sha256>` semantic identity.
  * Mirrors morluto/rea/src/domain/evidence.ts: excludes caller_input_path,
- * provider_selection, and local visual_proof_path from semantic identity so
- * analyzing the same physical capture anywhere yields the exact same Evidence ID.
+ * provider_selection, local visual_proof_path, and local artifact output paths
+ * inside normalized_result so analyzing the same physical capture into any
+ * output directory yields the exact same Evidence ID.
  */
 export const computePhysicalEvidenceId = (
   body: Omit<
@@ -127,7 +148,7 @@ export const computePhysicalEvidenceId = (
     confidence: body.confidence,
     authority: body.authority,
     measurements: sanitizedMeasurements,
-    normalized_result: body.normalized_result,
+    normalized_result: sanitizeSemanticResult(body.normalized_result),
     limitations: body.limitations,
     unknowns: body.unknowns,
     evidence_links: body.evidence_links,

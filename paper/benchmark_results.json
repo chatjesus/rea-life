@@ -1,14 +1,17 @@
 {
-  "benchmark": "REAL-Bench-15 (16 Quantitative Evaluations)",
+  "benchmark": "REAL-Bench-15 (16 Synthetic Ground-Truth Evaluations)",
   "all_passed": true,
   "pass_rate": "16/16",
-  "deterministic_hash_invariance": "100%",
-  "mean_latency_ms": 230.8,
-  "median_latency_ms": 249.9,
+  "deterministic_hash_invariance": "16/16 (100% cross-dir)",
+  "mean_latency_ms": 223.8,
+  "median_latency_ms": 223.8,
   "mcp_schema_overhead": {
-    "full_catalog_bytes": 12266,
-    "hot_cold_initial_bytes": 2666,
-    "initial_context_reduction_pct": 78.3
+    "measurement_method": "live stdio MCP tools/list JSON wire bytes",
+    "full_catalog_tools": 21,
+    "full_catalog_bytes": 24040,
+    "hot_cold_initial_tools": 7,
+    "hot_cold_initial_bytes": 6088,
+    "initial_context_reduction_pct": 74.7
   },
   "results": [
     {
@@ -18,9 +21,9 @@
       "ground_truth": "480.0 Hz",
       "measured": "488.28 Hz",
       "error": "1.72%",
-      "latency_ms": 323,
+      "latency_ms": 234.7,
       "deterministic_hash": true,
-      "evidence_id_prefix": "ev_8ef21a0aa25dfce9",
+      "evidence_id_prefix": "ev_154755c2c6d0f095",
       "pass": true
     },
     {
@@ -30,9 +33,9 @@
       "ground_truth": "[1,3,4,0,2]",
       "measured": "[1,3,4,0,2]",
       "error": "0 strips (100%)",
-      "latency_ms": 143.4,
+      "latency_ms": 145.9,
       "deterministic_hash": true,
-      "evidence_id_prefix": "ev_11f2d52c66158510",
+      "evidence_id_prefix": "ev_e2169edfbb631260",
       "pass": true
     },
     {
@@ -42,9 +45,9 @@
       "ground_truth": "Flat Quad + Shadow Div",
       "measured": "352x249 px",
       "error": "0.0 px corner DLT",
-      "latency_ms": 300.7,
+      "latency_ms": 298.9,
       "deterministic_hash": true,
-      "evidence_id_prefix": "ev_ea72deeaa1adb2e3",
+      "evidence_id_prefix": "ev_d9b8e7037652c80e",
       "pass": true
     },
     {
@@ -54,9 +57,9 @@
       "ground_truth": "72.0 BPM",
       "measured": "71.7 BPM (15.23 dB)",
       "error": "0.30 BPM",
-      "latency_ms": 215.2,
+      "latency_ms": 212.8,
       "deterministic_hash": true,
-      "evidence_id_prefix": "ev_a507af2ae6806ff3",
+      "evidence_id_prefix": "ev_00daba3311469ce2",
       "pass": true
     },
     {
@@ -66,9 +69,9 @@
       "ground_truth": ">5.0x RMS Gain",
       "measured": "27.52x gain",
       "error": "deterministic",
-      "latency_ms": 190.6,
+      "latency_ms": 189.1,
       "deterministic_hash": true,
-      "evidence_id_prefix": "ev_d6ddd7fe0c930d10",
+      "evidence_id_prefix": "ev_3c63d36df7f0775c",
       "pass": true
     },
     {
@@ -78,9 +81,9 @@
       "ground_truth": "9px PSF Sharpening",
       "measured": "1.12x gain",
       "error": "10 RL iters",
-      "latency_ms": 259.8,
+      "latency_ms": 265.1,
       "deterministic_hash": true,
-      "evidence_id_prefix": "ev_2501bc2cc878d28b",
+      "evidence_id_prefix": "ev_0e595576b4c9bef4",
       "pass": true
     },
     {
@@ -90,9 +93,9 @@
       "ground_truth": "e = 0.7500",
       "measured": "e = 0.7509",
       "error": "0.0009",
-      "latency_ms": 166,
+      "latency_ms": 197.3,
       "deterministic_hash": true,
-      "evidence_id_prefix": "ev_8943aff7938838b0",
+      "evidence_id_prefix": "ev_cd904828ad07b7f0",
       "pass": true
     },
     {
@@ -102,9 +105,9 @@
       "ground_truth": "156.0 Hz",
       "measured": "155.27 Hz",
       "error": "0.73 Hz",
-      "latency_ms": 140.7,
+      "latency_ms": 142.4,
       "deterministic_hash": true,
-      "evidence_id_prefix": "ev_ce349e12dbc04c38",
+      "evidence_id_prefix": "ev_81440cd8bf9b5fa3",
       "pass": true
     },
     {
@@ -114,9 +117,9 @@
       "ground_truth": "28,800 BPH (0.0 s/d)",
       "measured": "28800 BPH (0 s/d)",
       "error": "0.0 s/d",
-      "latency_ms": 170.4,
+      "latency_ms": 162,
       "deterministic_hash": true,
-      "evidence_id_prefix": "ev_97af3930cfdf54ce",
+      "evidence_id_prefix": "ev_fd91f89bb081a56d",
       "pass": true
     },
     {
@@ -126,9 +129,9 @@
       "ground_truth": "6-note A-minor Riff",
       "measured": "7 notes transcribed",
       "error": "1 notes",
-      "latency_ms": 303.5,
+      "latency_ms": 295.4,
       "deterministic_hash": true,
-      "evidence_id_prefix": "ev_95a6c916b97467b7",
+      "evidence_id_prefix": "ev_23e0ce662d05b47b",
       "pass": true
     },
     {
@@ -138,9 +141,9 @@
       "ground_truth": "Analytical Glare Cut",
       "measured": "114.8 cm (elev 27.37 deg)",
       "error": "exact NOAA",
-      "latency_ms": 75,
+      "latency_ms": 63.5,
       "deterministic_hash": true,
-      "evidence_id_prefix": "ev_bb49a68de7003a32",
+      "evidence_id_prefix": "ev_07bdef9b9a68f323",
       "pass": true
     },
     {
@@ -150,9 +153,9 @@
       "ground_truth": "Insert x=188px, 24 snaps",
       "measured": "x=189px, 24 snaps",
       "error": "dx=1px, ds=0",
-      "latency_ms": 308.4,
+      "latency_ms": 299.9,
       "deterministic_hash": true,
-      "evidence_id_prefix": "ev_273894942fa827cc",
+      "evidence_id_prefix": "ev_b941a66508933d02",
       "pass": true
     },
     {
@@ -162,9 +165,9 @@
       "ground_truth": "3 Pen-Down Strokes",
       "measured": "3 strokes SVG",
       "error": "0 strokes",
-      "latency_ms": 320.4,
+      "latency_ms": 357.9,
       "deterministic_hash": true,
-      "evidence_id_prefix": "ev_c34d003b0d315915",
+      "evidence_id_prefix": "ev_23d3af6651f975d2",
       "pass": true
     },
     {
@@ -174,9 +177,9 @@
       "ground_truth": "4 Syllable Cycles",
       "measured": "4 syllables (1.33/s)",
       "error": "0 syl",
-      "latency_ms": 185.2,
+      "latency_ms": 191.7,
       "deterministic_hash": true,
-      "evidence_id_prefix": "ev_da03bb0b9bda31cd",
+      "evidence_id_prefix": "ev_fb64fb931df868e4",
       "pass": true
     },
     {
@@ -186,9 +189,9 @@
       "ground_truth": "295x413 px + Balanced",
       "measured": "[295,413] (asym 9.13%->bal)",
       "error": "0 px",
-      "latency_ms": 340.6,
+      "latency_ms": 270.7,
       "deterministic_hash": true,
-      "evidence_id_prefix": "ev_13fafa91ea731672",
+      "evidence_id_prefix": "ev_c63bf9ecf6bae909",
       "pass": true
     },
     {
@@ -198,9 +201,9 @@
       "ground_truth": "3 Scratch Lines + 5 Dust",
       "measured": "627 px inpainted + color",
       "error": "ring-IQR exact",
-      "latency_ms": 249.9,
+      "latency_ms": 254.3,
       "deterministic_hash": true,
-      "evidence_id_prefix": "ev_74d84484a0714683",
+      "evidence_id_prefix": "ev_bb4af7356d94148a",
       "pass": true
     }
   ]

@@ -743,7 +743,11 @@ def run_solve_rigid_body_acoustics(
     dur = min(20.0, max(0.5, info.get("duration_sec") or 5.0))
 
     sr, samples = extract_pcm_mono_48k(target.get("audio_path") or media_path, 0.0, dur)
-    onsets = detect_acoustic_onsets(samples, sr, min_spacing_ms=35.0, threshold_sigma=2.3)
+    peak_amp = max((abs(s) for s in samples), default=0.0)
+    if peak_amp < 1e-4:
+        onsets = []
+    else:
+        onsets = detect_acoustic_onsets(samples, sr, min_spacing_ms=35.0, threshold_sigma=2.3)
 
     bounces: List[Dict[str, float]] = []
     restitutions: List[float] = []
@@ -763,20 +767,49 @@ def run_solve_rigid_body_acoustics(
     for i in range(len(bounces) - 1):
         dt1 = bounces[i]["flight_dt_sec"]
         dt2 = bounces[i + 1]["flight_dt_sec"]
-        if dt1 > 0 and dt2 <= dt1 * 1.15:
+        if dt1 > 0 and 0.15 <= (dt2 / dt1) <= 1.05:
             restitutions.append(round(dt2 / dt1, 4))
 
-    mean_e = round(sum(restitutions) / len(restitutions), 4) if restitutions else 0.76
+    mean_e: Optional[float] = round(sum(restitutions) / len(restitutions), 4) if restitutions else None
+    if len(bounces) == 0:
+        signal_status = "insufficient_signal"
+    elif mean_e is None:
+        signal_status = "height_only_insufficient_decay_intervals"
+    else:
+        signal_status = "measured"
 
+    # Predict 4th impact timestamp from the first 3 detected impacts: t4 = t3 + (t3 - t2)^2 / (t2 - t1)
+    fourth_impact_prediction: Optional[Dict[str, Any]] = None
+    if len(bounces) >= 2 and bounces[0]["flight_dt_sec"] > 0 and 0.15 <= (bounces[1]["flight_dt_sec"] / bounces[0]["flight_dt_sec"]) <= 1.05:
+        t1 = bounces[0]["t_start_sec"]
+        t2 = bounces[0]["t_next_sec"]
+        t3 = bounces[1]["t_next_sec"]
+        dt12 = t2 - t1
+        dt23 = t3 - t2
+        pred_t4 = t3 + (dt23 ** 2) / dt12
+        pred_entry: Dict[str, Any] = {
+            "t1_sec": round(t1, 4),
+            "t2_sec": round(t2, 4),
+            "t3_sec": round(t3, 4),
+            "predicted_t4_sec": round(pred_t4, 4),
+            "measured_t4_sec": None,
+            "prediction_error_ms": None,
+        }
+        if len(bounces) >= 3:
+            t4_obs = bounces[2]["t_next_sec"]
+            pred_entry["measured_t4_sec"] = round(t4_obs, 4)
+            pred_entry["prediction_error_ms"] = round(abs(t4_obs - pred_t4) * 1000.0, 2)
+        fourth_impact_prediction = pred_entry
+
+    e_badge = f"{mean_e:.4f}" if mean_e is not None else "INSUFFICIENT"
     hud = HudCanvas.blank(760, 420, DARK_BG)
     hud.draw_header_badge(
         f"REAL // 3D RIGID-BODY & ACOUSTIC VAR [{scenario.upper()}]",
-        f"IMPACTS:{len(onsets)} BOUNCE ARCS:{len(bounces)} RESTITUTION E:{mean_e}",
+        f"IMPACTS:{len(onsets)} BOUNCE ARCS:{len(bounces)} RESTITUTION E:{e_badge}",
     )
     hud.draw_rect_border(16, 70, 728, 195, CYAN, 1)
-    hud.draw_text(26, 80, "OVERHEAD / BALLISTIC ARC RECONSTRUCTION (Z = 1/8 G DT^2)", GREEN, 1)
-
     if bounces:
+        hud.draw_text(26, 80, "OVERHEAD / BALLISTIC ARC RECONSTRUCTION (Z = 1/8 G DT^2)", GREEN, 1)
         max_h = max(b["apex_height_m"] for b in bounces) or 0.1
         base_y = 248
         span_w = 680 / max(1, len(bounces))
@@ -793,6 +826,8 @@ def run_solve_rigid_body_acoustics(
             hud.draw_polyline(arc_pts, AMBER, 2)
             hud.draw_node(x_s, base_y, 4, CYAN)
             hud.draw_text(int(x_s + 4), int(base_y - peak_px - 12), f"{b['apex_height_m']*100:.0f}CM", WHITE, 1)
+    else:
+        hud.draw_text(26, 155, "INSUFFICIENT ACOUSTIC SIGNAL — NEED >= 2 IMPACTS (>= 3 FOR RESTITUTION E)", AMBER, 1)
 
     hud.draw_waveform_strip(
         16,
@@ -806,7 +841,7 @@ def run_solve_rigid_body_acoustics(
     hud_path = hud.save(os.path.join(out_dir, f"rigid_body_{scenario}_hud.png"))
 
     posterior = None
-    if scenario == "dice_cup":
+    if scenario == "dice_cup" and mean_e is not None:
         # Physics-informed rotational phase posterior from observed bounce count & acoustic decay
         tumble_phase = sum(int(t * 1000) for t, _, _ in onsets) + int(round(mean_e * 100))
         weights: List[float] = []
@@ -836,9 +871,11 @@ def run_solve_rigid_body_acoustics(
     return {
         "result": {
             "scenario": scenario,
+            "signal_status": signal_status,
             "detected_impacts": len(onsets),
             "reconstructed_bounces": bounces,
             "estimated_restitution_coefficient_e": mean_e,
+            "fourth_impact_prediction": fourth_impact_prediction,
             "monte_carlo_posterior": posterior,
             "annotated_hud_png": hud_path,
         },
@@ -850,9 +887,13 @@ def run_solve_rigid_body_acoustics(
                 "value": mean_e,
                 "unit": "ratio",
                 "uncertainty": {
-                    "plus_minus": 0.04,
-                    "confidence_level": 0.9,
-                    "basis": "Successive 48kHz acoustic flight-time ratios Δt_{k+1}/Δt_k under 1g",
+                    "plus_minus": 0.04 if mean_e is not None else None,
+                    "confidence_level": 0.9 if mean_e is not None else 0.0,
+                    "basis": (
+                        "Successive 48kHz acoustic flight-time ratios Δt_{k+1}/Δt_k under 1g"
+                        if mean_e is not None
+                        else "Insufficient consecutive decaying bounce intervals (need >= 3 distinct impacts)"
+                    ),
                 },
                 "temporal_anchor": {
                     "start_pts_sec": 0.0,
@@ -864,7 +905,11 @@ def run_solve_rigid_body_acoustics(
         ],
         "raw_series": bounces,
         "limitations": [
-            "Spin (Magnus effect) and oblique table friction alter horizontal bounce range; strictly for offline sports VAR & physics education."
+            "Assumes near-vertical free-fall bounces on a consistent hard surface under 1g; spin, soft carpet, or overlapping room reverberation degrades onset timing."
         ],
-        "unknowns": ["Initial rotational angular velocity ω_0 prior to first impact if visually occluded."],
+        "unknowns": (
+            ["Initial rotational angular velocity ω_0 prior to first impact if visually occluded."]
+            if mean_e is not None
+            else ["At least 3 distinct decaying acoustic impacts are required to estimate restitution e (2 impacts for a single apex height)."]
+        ),
     }

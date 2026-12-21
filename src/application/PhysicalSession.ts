@@ -295,9 +295,10 @@ export class PhysicalSession {
       }
 
       case "solve_room_solar_blinds": {
+        const { output_dir: _o, detail: _d, ...semanticSolarArgs } = rawArgs;
         const syntheticTarget: AdmittedCaptureTarget = {
           kind: "bundle",
-          sha256: digestCanonicalValue({ op: name, params: rawArgs }),
+          sha256: digestCanonicalValue({ op: name, params: semanticSolarArgs }),
           format: "rea-life.spatial-geometry/v1",
           modality: "sensor-bundle",
           name: "room_solar_geometry",

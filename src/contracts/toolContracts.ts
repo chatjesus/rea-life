@@ -201,7 +201,7 @@ export const ANALYZE_CARD_RIFFLE_CONTRACT = defineToolContract({
     {
       title: "Deduce card position with 3-panel forensic HUD",
       input: {
-        path: "./examples/card_riffle.mov",
+        path: "./examples/card_riffle_demo.mp4",
         spread_timestamp_sec: 5.8,
         cut_timestamp_sec: 12.0,
         riffle_window_sec: [13.2, 17.4],
@@ -232,7 +232,7 @@ export const TRACE_PEN_KINEMATICS_CONTRACT = defineToolContract({
   examples: [
     {
       title: "Digitize off-camera desk handwriting from pen barrel video",
-      input: { path: "./examples/pen_writing.mov" },
+      input: { path: "./examples/pen_barrel_writing.mp4" },
     },
   ],
 });

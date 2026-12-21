@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#00f0ff" />
   <link rel="manifest" href="/manifest.webmanifest" />
-  <title>REAL Studio v1.0 // 现实物理逆向工作台</title>
+  <title>REAL Studio v1.0 // Local Physics Lab & Sensor HUD</title>
   <style>
     :root {
       --bg: #060a0f;
@@ -357,10 +357,11 @@
   <header>
     <div class="logo">
       <span>REAL // STUDIO v1.0.0</span>
-      <span class="sub">现实物理世界逆向工作台 · 本地传感取证 HUD</span>
+      <span class="sub" data-i18n="subtitle">Local Physical-World Lab · Smartphone Sensor HUD</span>
     </div>
     <div class="status-strip">
-      <a class="pill" id="probe-link" href="/" target="_blank">打开手机探头页</a>
+      <button class="pill" id="lang-toggle" style="cursor:pointer;">EN / 中文</button>
+      <a class="pill" id="probe-link" href="/" target="_blank" data-i18n="openProbe">Open Phone Probe</a>
       <div class="pill" id="proto-pill">LAN GATEWAY</div>
       <div class="pill live" id="ws-pill">CONNECTING...</div>
     </div>
@@ -369,77 +370,77 @@
   <main class="layout">
     <aside class="panel">
       <h2>
-        <span>物理逆向算子目录</span>
+        <span data-i18n="catalogTitle">Physical Solvers</span>
         <span id="tool-count">0</span>
       </h2>
       <div class="filter-bar" id="filter-bar">
-        <button class="filter-btn active" data-fam="all">全部</button>
-        <button class="filter-btn" data-fam="kinematics">运动/读唇</button>
-        <button class="filter-btn" data-fam="reconstruction">碎纸/展平/黑白</button>
-        <button class="filter-btn" data-fam="optics">光学/证件照/心率</button>
-        <button class="filter-btn" data-fam="acoustics">声学/吉他/VAR</button>
-        <button class="filter-btn" data-fam="privacy">隐私自检</button>
+        <button class="filter-btn active" data-fam="all" data-i18n="famAll">All</button>
+        <button class="filter-btn" data-fam="acoustics" data-i18n="famAcoustics">Acoustics / Bounce</button>
+        <button class="filter-btn" data-fam="optics" data-i18n="famOptics">Optics / Flicker</button>
+        <button class="filter-btn" data-fam="reconstruction" data-i18n="famRecon">Shred / Deskew / B&W</button>
+        <button class="filter-btn" data-fam="kinematics" data-i18n="famKin">Kinematics</button>
+        <button class="filter-btn" data-fam="privacy" data-i18n="famPrivacy">Self-Audit</button>
       </div>
       <div class="tool-list" id="tool-list"></div>
     </aside>
 
     <section class="panel">
       <div class="workspace-hero">
-        <h1 id="active-title">选择一个物理逆向模式</h1>
-        <p id="active-desc">支持手机扫码实时传回 .real 传感器包，或直接拖入手机视频 / 音频 / 照片一键解算。</p>
+        <h1 id="active-title">Select a Physical Experiment</h1>
+        <p id="active-desc">Pair your smartphone via QR for live .real bundles, or drop any audio/photo/video file to analyze locally.</p>
         <div class="cli-hint" id="active-cli">real --help</div>
       </div>
 
-      <div class="dropzone">
+      <div class="dropzone" id="dropzone">
         <div class="row">
           <select id="fixture-select">
-            <option value="">-- 选择内置物理基准样本或已传入手机 .real 包 --</option>
+            <option value="" data-i18n="selectPlaceholder">-- Select built-in sample or paired smartphone .real bundle --</option>
           </select>
-          <label class="btn btn-outline" for="file-input">上传本地/手机直拍文件</label>
+          <label class="btn btn-outline" for="file-input" data-i18n="uploadBtn">Upload / Drop Local File</label>
           <input id="file-input" type="file" accept="video/*,audio/*,image/*" capture="environment" style="display:none" />
         </div>
         <div class="row">
-          <textarea id="params-json" placeholder='附加参数 JSON，例如 {"standard":"cn_1inch","background_color":"blue"}'></textarea>
+          <textarea id="params-json" placeholder='Optional parameters JSON, e.g. {"scenario":"sports_ball_var"}'></textarea>
         </div>
         <div class="row" style="justify-content:space-between;">
-          <div id="file-label" style="font-size:12px;font-family:monospace;color:var(--muted);">当前未选本地上传文件（将使用下拉样本或最新手机采集包）</div>
+          <div id="file-label" style="font-size:12px;font-family:monospace;color:var(--muted);" data-i18n="noFile">No local upload selected (using sample dropdown or latest phone capture)</div>
           <div class="row">
-            <button class="btn btn-outline" id="btn-copy-prompt">复制给 AI Agent</button>
-            <button class="btn btn-cyan" id="btn-run">▶ 运行物理逆向解算</button>
+            <button class="btn btn-outline" id="btn-copy-prompt" data-i18n="copyBtn">Copy for AI Agent</button>
+            <button class="btn btn-cyan" id="btn-run" data-i18n="runBtn">▶ Run Deterministic Solver</button>
           </div>
         </div>
       </div>
 
       <div class="hud-stage" id="hud-stage">
-        <div class="hud-placeholder">
-          [ 等待输入物理信号 ]<br/>
-          在左侧选择一个物理/视觉逆向模块，挑选内置基准样本或用手机扫码拍一段，点击「运行物理逆向解算」。<br/>
-          所有结论均附带内容寻址证据哈希 <code>ev_&lt;sha256&gt;</code>、物理单位与 ± 误差区间。
+        <div class="hud-placeholder" data-i18n="stagePlaceholder">
+          [ AWAITING PHYSICAL SIGNAL ]<br/>
+          Choose a solver on the left, pick a built-in fixture or drop your own recording, and click Run.<br/>
+          Outputs include content-addressed <code>ev_&lt;sha256&gt;</code> provenance, SI units, and ± uncertainty bounds.
         </div>
       </div>
 
       <div class="metrics-grid" id="metrics-grid"></div>
-      <pre class="json-out" id="json-out">// PhysicalEvidence JSON 输出区</pre>
+      <pre class="json-out" id="json-out">// PhysicalEvidence JSON</pre>
     </section>
 
     <aside class="panel">
-      <h2><span>手机摄像头 5 秒直连探头</span></h2>
+      <h2><span data-i18n="qrTitle">5-Sec Smartphone QR Probe</span></h2>
       <div class="qr-box">
-        <div id="qr-container" style="min-height:176px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px;">正在生成安全配对二维码...</div>
+        <div id="qr-container" style="min-height:176px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px;">Generating secure pairing QR...</div>
         <div class="qr-url" id="pair-url">...</div>
-        <div style="font-size:11px;color:var(--muted);margin-top:8px;line-height:1.5;">
-          手机连接同一 Wi-Fi 扫码，即可开启高速相机 + 48kHz 无损 WAV + 200Hz 陀螺仪并实时推送 <code>.real</code> 包到此工作台。
+        <div style="font-size:11px;color:var(--muted);margin-top:8px;line-height:1.5;" data-i18n="qrHint">
+          Scan on the same Wi-Fi to stream camera frames, 48kHz PCM audio, and 200Hz IMU as a local <code>.real</code> bundle.
         </div>
       </div>
 
-      <h2><span>已接收手机 .real 证据包</span></h2>
+      <h2><span data-i18n="capturesTitle">Received .real Captures</span></h2>
       <div class="chip-list" id="capture-chips">
-        <span style="font-size:12px;color:var(--muted);">暂无手机推送包</span>
+        <span style="font-size:12px;color:var(--muted);" data-i18n="noCaptures">No phone bundles yet</span>
       </div>
 
-      <h2><span>本会话证据池 (ev_&lt;sha256&gt;)</span></h2>
-      <div id="evidence-history" style="display:flex;flex-direction:column;gap:6px;font-size:11px;font-family:monospace;color:var(--muted);">
-        尚无保留证据
+      <h2><span data-i18n="historyTitle">Session Evidence (ev_&lt;sha256&gt;)</span></h2>
+      <div id="evidence-history" style="display:flex;flex-direction:column;gap:6px;font-size:11px;font-family:monospace;color:var(--muted);" data-i18n="noHistory">
+        No retained evidence yet
       </div>
     </aside>
   </main>
@@ -533,6 +534,9 @@
       document.getElementById("active-cli").textContent = tool.cli_command;
       const preset = PRESET_EXAMPLES[tool.name];
       document.getElementById("params-json").value = JSON.stringify(preset?.params ?? {}, null, 2);
+      uploadedFile = null;
+      document.getElementById("file-input").value = "";
+      document.getElementById("file-label").textContent = I18N[lang].noFile;
       if (preset && preset.fixture !== undefined) {
         if (preset.fixture === "") {
           document.getElementById("fixture-select").value = "";
@@ -543,36 +547,109 @@
       }
     };
 
+    const I18N = {
+      en: {
+        subtitle: "Local Physical-World Lab · Smartphone Sensor HUD",
+        openProbe: "Open Phone Probe",
+        catalogTitle: "Physical Solvers",
+        famAll: "All",
+        famAcoustics: "Acoustics / Bounce",
+        famOptics: "Optics / Flicker",
+        famRecon: "Shred / Deskew / B&W",
+        famKin: "Kinematics",
+        famPrivacy: "Self-Audit",
+        selectPlaceholder: "-- Select built-in sample or paired smartphone .real bundle --",
+        uploadBtn: "Upload / Drop Local File",
+        noFile: "No local upload selected (using sample dropdown or latest phone capture)",
+        copyBtn: "Copy for AI Agent",
+        runBtn: "▶ Run Deterministic Solver",
+        runningBtn: "Solving...",
+        qrTitle: "5-Sec Smartphone QR Probe",
+        qrHint: "Scan on the same Wi-Fi to stream camera frames, 48kHz PCM audio, and 200Hz IMU as a local .real bundle.",
+        capturesTitle: "Received .real Captures",
+        noCaptures: "No phone bundles yet",
+        historyTitle: "Session Evidence (ev_<sha256>)",
+        noHistory: "No retained evidence yet",
+        stagePlaceholder: "[ AWAITING PHYSICAL SIGNAL ]<br/>Choose a solver on the left, pick a built-in fixture or drop your own recording, and click Run.<br/>Outputs include content-addressed <code>ev_&lt;sha256&gt;</code> provenance, SI units, and ± uncertainty bounds.",
+      },
+      zh: {
+        subtitle: "现实物理世界实验室 · 本地传感 HUD",
+        openProbe: "打开手机探头页",
+        catalogTitle: "物理求解器目录",
+        famAll: "全部",
+        famAcoustics: "声学 / 弹跳 / 吉他",
+        famOptics: "光学 / 频闪 / 证件照",
+        famRecon: "碎纸 / 展平 / 老照片",
+        famKin: "运动学 / 口型",
+        famPrivacy: "隐私自检",
+        selectPlaceholder: "-- 选择内置物理基准样本或已传入手机 .real 包 --",
+        uploadBtn: "上传 / 拖入本地文件",
+        noFile: "当前未选本地上传文件（将使用下拉样本或最新手机采集包）",
+        copyBtn: "复制给 AI Agent",
+        runBtn: "▶ 运行确定性物理求解",
+        runningBtn: "解算中...",
+        qrTitle: "手机摄像头 5 秒直连探头",
+        qrHint: "手机连接同一 Wi-Fi 扫码，即可开启相机 + 48kHz 无损 WAV + 200Hz 陀螺仪并推送 .real 包。",
+        capturesTitle: "已接收手机 .real 证据包",
+        noCaptures: "暂无手机推送包",
+        historyTitle: "本会话证据池 (ev_<sha256>)",
+        noHistory: "尚无保留证据",
+        stagePlaceholder: "[ 等待输入物理信号 ]<br/>在左侧选择物理/视觉求解器，挑选内置样本或直接拖入文件，点击「运行确定性物理求解」。<br/>所有结论均附带内容寻址证据哈希 <code>ev_&lt;sha256&gt;</code>、SI 物理单位与 ± 误差区间。",
+      },
+    };
+    let lang = (navigator.language || "en").toLowerCase().startsWith("zh") ? "zh" : "en";
+    const applyLang = () => {
+      document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
+      document.querySelectorAll("[data-i18n]").forEach((el) => {
+        const key = el.getAttribute("data-i18n");
+        const val = I18N[lang]?.[key];
+        if (!val) return;
+        if (key === "stagePlaceholder") el.innerHTML = val;
+        else el.textContent = val;
+      });
+      document.getElementById("lang-toggle").textContent = lang === "zh" ? "EN / 中文 ✓" : "EN ✓ / 中文";
+    };
+    document.getElementById("lang-toggle").addEventListener("click", () => {
+      lang = lang === "en" ? "zh" : "en";
+      applyLang();
+    });
+    applyLang();
+
     const loadBoot = async () => {
-      const [qrRes, toolsRes, exRes] = await Promise.all([
+      const [qrSettled, toolsSettled, exSettled] = await Promise.allSettled([
         fetch(api("/api/qr")).then((r) => r.json()),
         fetch(api("/api/tools")).then((r) => r.json()),
         fetch(api("/api/examples")).then((r) => r.json()),
       ]);
 
+      const qrRes = qrSettled.status === "fulfilled" ? qrSettled.value : { ok: false };
       if (qrRes.ok) {
         document.getElementById("proto-pill").textContent = `${qrRes.status.protocol.toUpperCase()} · ${qrRes.status.lanIp}:${qrRes.status.port}`;
         if (qrRes.qr_svg) document.getElementById("qr-container").innerHTML = qrRes.qr_svg;
         document.getElementById("pair-url").textContent = qrRes.status.pairUrl || "";
+      } else {
+        document.getElementById("qr-container").textContent = "QR pairing unavailable in current mode";
       }
 
+      const exRes = exSettled.status === "fulfilled" ? exSettled.value : { examples: [], captures: [] };
       examples = exRes.examples || [];
       const sel = document.getElementById("fixture-select");
       examples.forEach((ex) => {
         const opt = document.createElement("option");
         opt.value = ex.path;
-        const badge = ex.kind === "bundle" ? "[.real 包]" : `[样本 ${(ex.size_bytes / 1024).toFixed(1)} KB]`;
+        const badge = ex.kind === "bundle" ? "[.real]" : `[${(ex.size_bytes / 1024).toFixed(1)} KB]`;
         opt.textContent = `${badge} ${ex.name}`;
         sel.appendChild(opt);
       });
       renderCaptures(exRes.captures || []);
 
+      const toolsRes = toolsSettled.status === "fulfilled" ? toolsSettled.value : { tools: [] };
       const analysisTools = (toolsRes.tools || []).filter(
         (t) => !["capture_session", "pair_phone_camera", "close_capture", "get_evidence_bundle", "inspect_physical_view"].includes(t.name)
       );
       tools = analysisTools;
       renderToolList();
-      if (tools.length > 0) selectTool(tools.find((t) => t.name === "reconstruct_shredded_document") || tools[0]);
+      if (tools.length > 0) selectTool(tools.find((t) => t.name === "solve_rigid_body_acoustics") || tools[0]);
     };
 
     const renderCaptures = (captures) => {
@@ -668,22 +745,40 @@
       }
     };
 
-    document.getElementById("file-input").addEventListener("change", (ev) => {
-      const f = ev.target.files?.[0];
+    const loadLocalFile = (f) => {
       if (!f) return;
       const reader = new FileReader();
       reader.onloadend = () => {
         uploadedFile = { name: f.name, base64: String(reader.result).split(",")[1] || "" };
-        document.getElementById("file-label").textContent = `已加载文件: ${f.name} (${(f.size / 1024).toFixed(1)} KB)`;
+        document.getElementById("file-label").textContent = `Loaded: ${f.name} (${(f.size / 1024).toFixed(1)} KB)`;
       };
       reader.readAsDataURL(f);
+    };
+
+    document.getElementById("file-input").addEventListener("change", (ev) => {
+      loadLocalFile(ev.target.files?.[0]);
+    });
+
+    document.getElementById("fixture-select").addEventListener("change", () => {
+      uploadedFile = null;
+      document.getElementById("file-input").value = "";
+      document.getElementById("file-label").textContent = I18N[lang].noFile;
+    });
+
+    const dz = document.getElementById("dropzone");
+    dz.addEventListener("dragover", (e) => { e.preventDefault(); dz.style.borderColor = "var(--green)"; });
+    dz.addEventListener("dragleave", () => { dz.style.borderColor = ""; });
+    dz.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dz.style.borderColor = "";
+      loadLocalFile(e.dataTransfer?.files?.[0]);
     });
 
     document.getElementById("btn-run").addEventListener("click", async () => {
       if (!activeTool) return;
       const btn = document.getElementById("btn-run");
       btn.disabled = true;
-      btn.textContent = "解算中...";
+      btn.textContent = I18N[lang].runningBtn;
       try {
         const extraArgs = JSON.parse(document.getElementById("params-json").value || "{}");
         const fixturePath = document.getElementById("fixture-select").value;
@@ -714,7 +809,7 @@
         document.getElementById("json-out").textContent = String(err);
       } finally {
         btn.disabled = false;
-        btn.textContent = "▶ 运行物理逆向解算";
+        btn.textContent = I18N[lang].runBtn;
       }
     });
 

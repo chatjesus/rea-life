@@ -1244,4 +1244,108 @@ describe("REAL (rea-life) v1.0 Full Production Verification Suite", () => {
     expect(report.healthy).toBe(true);
     expect(report.catalog_identity.total_tools).toBe(22);
   });
+
+  it("[P0-HONESTY] rejects silence, single-impact audio, flat images, and uniform RGB video without fabricated measurements", async () => {
+    const tmp = mkdtempSync(join(tmpdir(), "real-neg-"));
+    try {
+      const silenceWav = join(tmp, "silence.wav");
+      const oneClickWav = join(tmp, "one_impact.wav");
+      const flatPng = join(tmp, "flat_gray.png");
+      const uniformMp4 = join(tmp, "uniform_rgb.mp4");
+
+      // Generate deterministic negative fixtures via ffmpeg / python stdlib
+      execFileSync("python3", [
+        "-c",
+        `
+import math, struct, wave
+def write_wav(path, samples, sr=48000):
+    with wave.open(path, "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr)
+        w.writeframes(b"".join(struct.pack("<h", max(-32767, min(32767, int(s*32767)))) for s in samples))
+sr = 48000
+write_wav(${JSON.stringify(silenceWav)}, [0.0] * (sr * 2), sr)
+one = [0.0] * (sr * 2)
+for i in range(400):
+    one[int(sr * 0.4) + i] = 0.9 * math.exp(-i / 60.0) * math.sin(2 * math.pi * 900 * i / sr)
+write_wav(${JSON.stringify(oneClickWav)}, one, sr)
+`,
+      ]);
+      execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-f", "lavfi", "-i", "color=c=0x808080:s=320x240:d=0.1", "-frames:v", "1", flatPng]);
+      execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-f", "lavfi", "-i", "color=c=0x907060:s=160x120:r=24:d=2.0", "-pix_fmt", "yuv420p", uniformMp4]);
+
+      const session = new PhysicalSession();
+
+      const resSilence = await session.executeTool("solve_rigid_body_acoustics", { path: silenceWav, output_dir: tmp });
+      expect(resSilence.ok).toBe(true);
+      if (resSilence.ok) {
+        expect(resSilence.value.evidence.normalized_result.signal_status).toBe("insufficient_signal");
+        expect(resSilence.value.evidence.normalized_result.estimated_restitution_coefficient_e).toBeNull();
+        expect(resSilence.value.evidence.normalized_result.detected_impacts).toBe(0);
+      }
+
+      const resOne = await session.executeTool("solve_rigid_body_acoustics", { path: oneClickWav, output_dir: tmp });
+      expect(resOne.ok).toBe(true);
+      if (resOne.ok) {
+        expect(resOne.value.evidence.normalized_result.estimated_restitution_coefficient_e).toBeNull();
+      }
+
+      const resFlat = await session.executeTool("decode_rolling_shutter", { path: flatPng, output_dir: tmp });
+      expect(resFlat.ok).toBe(true);
+      if (resFlat.ok) {
+        expect(resFlat.value.evidence.normalized_result.signal_status).toBe("insufficient_modulation");
+        expect(resFlat.value.evidence.normalized_result.dominant_flicker_frequency_hz).toBeNull();
+      }
+
+      const resUni = await session.executeTool("measure_rppg_pulse", { path: uniformMp4, output_dir: tmp });
+      expect(resUni.ok).toBe(true);
+      if (resUni.ok) {
+        expect(resUni.value.evidence.normalized_result.signal_status).toBe("insufficient_signal");
+        expect(resUni.value.evidence.normalized_result.heart_rate_bpm).toBeNull();
+      }
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it("[P0-INVARIANCE] yields identical semantic ev_<sha256> across different output directories and exposes 4th bounce prediction", async () => {
+    const dirA = mkdtempSync(join(tmpdir(), "real-inv-a-"));
+    const dirB = mkdtempSync(join(tmpdir(), "real-inv-b-"));
+    try {
+      const session = new PhysicalSession();
+      const bouncePath = resolve(EXAMPLES_DIR, "bouncing_ball_e075.wav");
+      const a = await session.executeTool("solve_rigid_body_acoustics", { path: bouncePath, output_dir: dirA, detail: "complete" });
+      const b = await session.executeTool("solve_rigid_body_acoustics", { path: bouncePath, output_dir: dirB, detail: "complete" });
+      expect(a.ok && b.ok).toBe(true);
+      if (a.ok && b.ok) {
+        expect(a.value.evidence.evidence_id).toBe(b.value.evidence.evidence_id);
+        expect(verifyEvidenceIntegrity(a.value.evidence)).toBe(true);
+        const pred = a.value.evidence.normalized_result.fourth_impact_prediction as Record<string, number>;
+        expect(pred).toBeTruthy();
+        expect(pred.prediction_error_ms).toBeLessThan(15);
+      }
+    } finally {
+      rmSync(dirA, { recursive: true, force: true });
+      rmSync(dirB, { recursive: true, force: true });
+    }
+  });
+
+  it("[P0-SETUP] writes Codex MCP config to config.toml and refuses to clobber malformed JSON configs", () => {
+    const fakeHome = mkdtempSync(join(tmpdir(), "real-home-"));
+    try {
+      const codexPlan = buildSetupPlan(["codex"], fakeHome);
+      expect(codexPlan[0]!.configPath).toBe(join(fakeHome, ".codex", "config.toml"));
+      applySetupPlan(codexPlan);
+      const toml = readFileSync(codexPlan[0]!.configPath, "utf8");
+      expect(toml).toContain("[mcp_servers.rea-life]");
+      expect(toml).toContain("scripts/real.mjs");
+
+      const claudeCfg = join(fakeHome, ".claude.json");
+      writeFileSync(claudeCfg, "{ broken json", "utf8");
+      const claudePlan = buildSetupPlan(["claude"], fakeHome);
+      expect(() => applySetupPlan(claudePlan)).toThrow(/Refusing to overwrite invalid JSON/);
+      expect(readFileSync(claudeCfg, "utf8")).toBe("{ broken json");
+    } finally {
+      rmSync(fakeHome, { recursive: true, force: true });
+    }
+  });
 });

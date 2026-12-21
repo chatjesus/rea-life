@@ -250,20 +250,25 @@ def run_measure_rppg_pulse(
     pulse = [s1[i] + alpha * s2[i] for i in range(len(s1))]
 
     # Zero-pad to 1024 for fine ~0.02 Hz (~1.2 BPM) FFT resolution
+    raw_chroma_energy = math.sqrt(sum(v * v for v in s1) / len(s1)) + math.sqrt(sum(v * v for v in s2) / len(s2))
     padded = pulse + [0.0] * max(0, 1024 - len(pulse))
     spec = rfft_spectrum(padded, fps)
     hr_band = [(f, m) for f, m in spec if 0.75 <= f <= 3.0]
-    dom_hz, dom_mag = max(hr_band, key=lambda fm: fm[1]) if hr_band else (1.2, 0.0)
-    bpm = round(dom_hz * 60.0, 1)
+    dom_hz, dom_mag = max(hr_band, key=lambda fm: fm[1]) if hr_band else (0.0, 0.0)
 
     noise_mags = [m for f, m in hr_band if abs(f - dom_hz) > 0.12]
     mean_noise = (sum(noise_mags) / len(noise_mags)) if noise_mags else 1e-6
     snr_db = round(20.0 * math.log10(max(1e-6, dom_mag) / max(1e-6, mean_noise)), 2)
 
+    valid_pulse = raw_chroma_energy >= 1e-4 and dom_mag > 1e-5 and snr_db >= 3.0
+    signal_status = "measured" if valid_pulse else "insufficient_signal"
+    bpm: Optional[float] = round(dom_hz * 60.0, 1) if valid_pulse else None
+    reported_hz: Optional[float] = round(dom_hz, 4) if valid_pulse else None
+
     hud = HudCanvas.blank(740, 340, DARK_BG)
     hud.draw_header_badge(
-        f"REAL // NON-CONTACT OPTICAL rPPG PULSE  {bpm:.1f} BPM",
-        f"POS PROJECTION  F0:{dom_hz:.3f}HZ  SNR:{snr_db}DB  FRAMES:{len(seq)} @ {fps:.1f}FPS",
+        f"REAL // NON-CONTACT OPTICAL rPPG PULSE  {f'{bpm:.1f} BPM' if bpm is not None else 'INSUFFICIENT SIGNAL'}",
+        f"POS PROJECTION  F0:{f'{dom_hz:.3f}HZ' if reported_hz is not None else 'NONE'}  SNR:{snr_db}DB  FRAMES:{len(seq)} @ {fps:.1f}FPS",
     )
     max_p = max(abs(v) for v in pulse) or 1.0
     norm_pulse = [v / max_p * 0.75 for v in pulse]
@@ -277,8 +282,14 @@ def run_measure_rppg_pulse(
         "HEMOGLOBIN ABSORPTION PULSE WAVE (POS COLOR PROJECTION)",
     )
     hud.draw_rect_border(14, 210, 712, 116, CYAN, 1)
-    hud.draw_text(24, 218, f"CARDIAC SPECTRUM [45-180 BPM] PEAK = {bpm:.1f} BPM", GREEN, 1)
-    if hr_band:
+    hud.draw_text(
+        24,
+        218,
+        f"CARDIAC SPECTRUM [45-180 BPM] PEAK = {bpm:.1f} BPM" if bpm is not None else "INSUFFICIENT CHROMINANCE SNR (< 3.0 DB) — NO PULSE REPORTED",
+        GREEN if bpm is not None else AMBER,
+        1,
+    )
+    if hr_band and valid_pulse:
         max_m = max(m for _, m in hr_band) or 1e-6
         bw = 684.0 / max(1, len(hr_band))
         for i, (f, m) in enumerate(hr_band):
@@ -290,8 +301,9 @@ def run_measure_rppg_pulse(
 
     return {
         "result": {
+            "signal_status": signal_status,
             "heart_rate_bpm": bpm,
-            "cardiac_frequency_hz": round(dom_hz, 4),
+            "cardiac_frequency_hz": reported_hz,
             "signal_to_noise_db": snr_db,
             "frames_analyzed": len(seq),
             "annotated_hud_png": hud_path,
@@ -304,9 +316,13 @@ def run_measure_rppg_pulse(
                 "value": bpm,
                 "unit": "BPM",
                 "uncertainty": {
-                    "plus_minus": round(60.0 / max(2.0, dur), 1),
-                    "confidence_level": 0.9 if snr_db > 6.0 else 0.72,
-                    "basis": "POS color-space projection + zero-padded FFT over 45-180 BPM band",
+                    "plus_minus": round(60.0 / max(2.0, dur), 1) if bpm is not None else None,
+                    "confidence_level": (0.9 if snr_db > 6.0 else 0.72) if bpm is not None else 0.0,
+                    "basis": (
+                        "POS color-space projection + zero-padded FFT over 45-180 BPM band"
+                        if bpm is not None
+                        else "Chrominance variance or spectral SNR below 3.0 dB threshold"
+                    ),
                 },
                 "temporal_anchor": {
                     "start_pts_sec": 0.0,
@@ -318,9 +334,9 @@ def run_measure_rppg_pulse(
         ],
         "raw_series": [{"frame": i, "pos_pulse": round(v, 6)} for i, v in enumerate(pulse)],
         "limitations": [
-            "Non-medical wellness/physics demonstration only. Heavy auto-exposure pumping or sudden head motion lowers SNR."
+            "Non-medical wellness/physics demonstration only. Requires steady facial skin illumination; uniform or heavily noisy frames return insufficient_signal."
         ],
-        "unknowns": [],
+        "unknowns": [] if valid_pulse else ["Insufficient periodic chrominance modulation detected in ROI."],
     }
 
 

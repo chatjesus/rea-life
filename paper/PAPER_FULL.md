@@ -12,10 +12,10 @@ Frontier vision-language models (VLMs) increasingly reason over real-world photo
 
 We present **REAL (`rea-life`)**, an open-source, local-first physical-world evidence microkernel that bridges commodity smartphone sensors (`120–240 fps` camera, CMOS row readout, `48 kHz` LinearPCM audio, `200 Hz` 6-axis IMU, and LiDAR metadata) to AI agents via a unified Model Context Protocol (MCP) server and CLI. REAL introduces:
 1. **Content-Addressed `PhysicalEvidence` (`ev_<sha256>`)** invariant to caller paths, stratifying claims into `observed`, `derived`, and `inferred` epistemic tiers with explicit SI uncertainty bounds (`±`);
-2. **Progressive `hot-cold` MCP Tool Discovery** that reduces initial agent schema overhead by **78.3%** (`12,266 B` → `2,666 B`) alongside a non-destructive `32 KiB` inline retention budget (`real://evidence/{id}`);
+2. **Progressive `hot-cold` MCP Tool Discovery** that reduces live stdio `tools/list` serialized JSON wire bytes by **74.7%** (`24,040 B` across 21 tools → `6,088 B` across 7 initial tools) alongside a non-destructive `32 KiB` inline retention budget (`real://evidence/{id}`);
 3. **Zero-Dependency Deterministic Compute Bridge** spanning 15 physical, optical, acoustic, and archival restoration solvers running purely on Python 3 stdlib + `ffmpeg` pipes.
 
-Evaluated on **`REAL-Bench-15`** (16 analytical ground-truth tasks, reproducible via `npm run benchmark`), REAL achieves a **16/16 (100%)** pass rate, **100%** cryptographic hash reproducibility, and a mean CPU execution latency of **221.5 ms** per task with zero external API keys or GPUs.
+Evaluated on **`REAL-Bench-15`** (16 synthetic analytical ground-truth tasks, reproducible via `npm run benchmark`), REAL achieves a **16/16 (100%)** pass rate, **16/16 (100%)** cross-directory cryptographic hash reproducibility, and a mean / median CPU execution latency of **223.8 ms / 223.8 ms** per task with zero external API keys or GPUs. Negative-input tests verify explicit `insufficient_signal` / `null` rejection on silence, single impacts, flat images, and uniform RGB video.
 
 ---
 
@@ -70,9 +70,9 @@ Reproduce directly on any machine with `npm run benchmark`:
 | **B15** | `format_id_photo` (ICAO Relight) | `295x413 px` | `295x413 (9.13%→bal)` | `0 px` | `277.6` | 100% |
 | **B16** | `restore_bw_photo` (Ring-IQR + Color) | `3 Lines + 5 Dust` | `627 px + Colorized` | Ring-IQR exact | `239.2` | 100% |
 
-### MCP Context Efficiency Ablation
-- **Eager Full Tool Registration (21 tools)**: `12,266 bytes` serialized contract payload at initialization.
-- **REAL `hot-cold` Progressive Catalog (6 hot + `discover_tools`)**: `2,666 bytes` (**78.3% initial token overhead reduction**).
+### MCP Context Efficiency Ablation (Live Stdio `tools/list` Wire Measurement)
+- **Full Tool Registration (`REAL_MCP_TOOL_CATALOG_PROFILE=full`, 21 tools)**: `24,040 bytes` serialized JSON `tools/list` response at initialization.
+- **REAL `hot-cold` Progressive Catalog (default, 6 hot + `discover_tools` = 7 tools)**: `6,088 bytes` (**74.7% serialized wire-byte reduction**; dynamically expands to `7,343 bytes` after loading one domain solver).
 
 ---
 
