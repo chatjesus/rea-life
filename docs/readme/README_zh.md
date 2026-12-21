@@ -12,6 +12,8 @@
 [![CI](https://img.shields.io/github/actions/workflow/status/chatjesus/rea-life/ci.yml?branch=main&style=for-the-badge&label=CI)](https://github.com/chatjesus/rea-life/actions/workflows/ci.yml)
 [![MIT License](https://img.shields.io/badge/License-MIT-18f29c?style=for-the-badge)](../../LICENSE)
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-chatjesus-rea-life-84de24de/badge.svg)](https://www.tensorblock.co/mcp/servers/github-chatjesus-rea-life-84de24de)
+
 <sub>[English](../../README.md) · **简体中文** · [浏览器零安装试玩](https://chatjesus.github.io/rea-life/) · [Hugging Face 镜像空间](https://huggingface.co/spaces/chatjesus/rea-life) · [技术论文](../../paper/PAPER_FULL.md) · [15 大场景图谱](../viral-scenarios-atlas.md)</sub>
 
 <br />
