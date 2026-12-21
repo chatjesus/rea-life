@@ -2,7 +2,7 @@
   "mcpServers": {
     "rea-life": {
       "command": "node",
-      "args": ["./scripts/plugin-mcp-launcher.mjs", "1.0.0"],
+      "args": ["./scripts/plugin-mcp-launcher.mjs", "1.0.1"],
       "cwd": ".",
       "startup_timeout_sec": 30
     }

@@ -1,6 +1,6 @@
 {
   "name": "rea-life",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Reverse engineer physical-world reality with smartphone cameras, sensors, and AI agents.",
   "license": "MIT",
   "skills": ".agents/skills"

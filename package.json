@@ -1,7 +1,7 @@
 {
   "name": "rea-life",
   "mcpName": "io.github.chatjesus/rea-life",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "REAL (Reverse Engineer Anything in Life): Turn your smartphone camera & sensors into a physical-world reverse-engineering engine for AI agents via one CLI and MCP server.",
   "license": "MIT",
   "repository": {
