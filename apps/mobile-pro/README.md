@@ -8,3 +8,10 @@ While `real pair` (`apps/web-camera-pair`) connects any smartphone in 5 seconds 
 4. **Apple `ARKit` LiDAR Depth Mesh (`depth/`)**: Exports millimeter-scale metric depth maps for crumpled-paper 3D surface unwarping, room solar-blind raycasting, and 3D CAD part dimensioning.
 
 Exports standard `rea-life.bundle/v1` (`*.real`) directories over LAN WebSocket directly to `real pair` or AirDrop.
+
+## Android native recording
+
+The [Camera2 companion](android-native/README.md) writes a local `.real` directory
+from a regular preview session. It records returned exposure and rolling-shutter
+metadata, pairs IMU readings at their observed timestamps and optionally captures
+48 kHz PCM audio. See the device checklist for calibration and timing limits.
