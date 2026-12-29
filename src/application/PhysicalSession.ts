@@ -321,11 +321,15 @@ export class PhysicalSession {
         );
       }
 
+      case "align_burst_superres":
       case "analyze_lip_kinematics": {
         const ctx =
           (rawArgs.intended_context as string | undefined) ??
           "accessibility_or_own_media";
-        if (ctx === "unauthorized_context") {
+        if (
+          ctx === "unauthorized_context" ||
+          (name === "align_burst_superres" && rawArgs.intended_context !== "accessibility_or_own_media")
+        ) {
           return err(
             privacyGuardrailRefusal(
               name,

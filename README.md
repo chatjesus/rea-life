@@ -12,7 +12,7 @@ Measure a bouncing ball's height from sound, predict the next impact before it l
 [![CI](https://img.shields.io/github/actions/workflow/status/chatjesus/rea-life/ci.yml?branch=main&style=for-the-badge&label=CI)](https://github.com/chatjesus/rea-life/actions/workflows/ci.yml)
 [![MIT License](https://img.shields.io/badge/License-MIT-18f29c?style=for-the-badge)](LICENSE)
 
-[![MCP Server](https://img.shields.io/badge/MCP-74.7%25%20smaller%20wire%20payload-18f29c?style=flat-square)](server.json)
+[![MCP Server](https://img.shields.io/badge/MCP-75.9%25%20smaller%20wire%20payload-18f29c?style=flat-square)](server.json)
 [![Glama MCP Server](https://glama.ai/mcp/servers/chatjesus/rea-life/badges/score.svg)](https://glama.ai/mcp/servers/chatjesus/rea-life)
 [![Hugging Face Space](https://img.shields.io/badge/Hugging%20Face-Mirror%20Space-ffb020?style=flat-square)](https://huggingface.co/spaces/chatjesus/rea-life)
 [![Paper PDF](https://img.shields.io/badge/Paper%20PDF-REAL--Bench--15%20(16%2F16)-00f0ff?style=flat-square)](paper/real_arxiv_preprint.pdf)
@@ -34,12 +34,12 @@ Measure a bouncing ball's height from sound, predict the next impact before it l
 
 When you pass compressed 24–30 fps video or audio straight to a multimodal LLM and ask quantitative physical questions, frame tokenizers alias away sub-millisecond timing and models guess plausible-looking numbers.
 
-**REAL** bridges commodity smartphone sensors (`50 kHz` CMOS row readout, `48 kHz` LinearPCM audio, `200 Hz` IMU) and **15 deterministic Python 3 stdlib + FFmpeg physics solvers** into one **CLI, Desktop/Mobile Studio, and progressive MCP server** for Claude Code, Codex, and Cursor:
+**REAL** bridges commodity smartphone sensors (`50 kHz` CMOS row readout, `48 kHz` LinearPCM audio, `200 Hz` IMU) and **16 deterministic Python 3 stdlib + FFmpeg physics solvers** into one **CLI, Desktop/Mobile Studio, and progressive MCP server** for Claude Code, Codex, and Cursor:
 
 - **Zero heavy ML dependencies**: Pure Python 3 stdlib + `ffmpeg` pipes (~224 ms mean CPU latency, 0 GB VRAM, zero cloud uploads).
 - **Honest failure states**: Silence, single taps, flat photos, and uniform video return explicit `insufficient_signal` / `null` — never fabricated fallback numbers.
 - **Content-addressed provenance (`ev_<sha256>`)**: Separates `observed`, `derived`, and `inferred` claims with SI units, `±` uncertainty bounds, and cross-directory hash invariance (`16/16`).
-- **74.7% smaller MCP initial payload**: Live stdio `tools/list` starts with 7 hot tools (`6,088 bytes`) instead of 21 full tools (`24,040 bytes`), dynamically enabling domain solvers via `discover_tools`.
+- **75.9% smaller MCP initial payload**: Live stdio `tools/list` starts with 7 hot tools (`6,088 bytes`) instead of 22 full tools (`25,224 bytes`), dynamically enabling domain solvers via `discover_tools`.
 
 ---
 
@@ -76,7 +76,7 @@ Then try asking your agent:
 
 ---
 
-## 15 Local Solvers (3 Pillars)
+## 16 Local Solvers (3 Pillars)
 
 ### Pillar I — High-Frequency Sensor Physics VLMs Cannot See
 | Solver | What It Computes Locally | CLI Example |
@@ -94,6 +94,11 @@ Then try asking your agent:
 | **`unwarp_document`** | 8-DOF DLT projective homography deskew + illumination shadow division | `node scripts/real.mjs unwarp-document examples/tilted_doc_quad.png` |
 | **`enhance_optical_forensics`** | Raking-light surface relief enhancement & 1D Richardson-Lucy PSF deblurring | `node scripts/real.mjs enhance-optical-forensics examples/faded_receipt_relief.png` |
 | **`restore_bw_photo`** | Ring-IQR scratch & dust pixel inpainting + archival sepia/color tonal recovery | `node scripts/real.mjs restore-bw-photo examples/vintage_bw_scratched.png` |
+| **`align_burst_superres`** | Register a short handheld burst and show measured luma and support side by side | `node scripts/real.mjs align-burst-superres examples/shifted_burst_120fps.mp4 --intended-context accessibility_or_own_media` |
+
+**Burst capture.** Center a still, textured target in your own or authorized accessibility footage. Use 6–12 consecutive frames at native 120 or 240 fps. The solver uses at most the first 12 frames and a central crop of up to 256 × 256 native pixels in coded orientation. Keep drift below about 3 pixels in each direction.
+
+The left panel averages samples on a 2× grid. The right shows the count per site. Blue means no sample and pink marks inconsistent cells. Neither color represents scene detail. The solver withholds the proof if fewer than six frames agree, a half-pixel phase is missing, or support falls below 80%. A denser grid does not guarantee finer optical resolution. Use `--detail complete` to inspect each frame’s displacement relative to frame zero, in input pixels.
 
 ### Pillar III — Local-First Everyday Utilities (Zero Cloud Upload)
 | Solver | What It Computes Locally | CLI Example |
@@ -116,10 +121,10 @@ npm run benchmark
 ```
 
 - **Synthetic Regression Suite (`REAL-Bench-15`)**: `16/16` analytical checks pass; `16/16 (100%)` cross-directory `ev_<sha256>` hash invariance; `223.8 ms` mean / `223.8 ms` median CPU latency.
-- **Measured Live MCP Wire Savings**: `24,040 bytes` (21 tools, `REAL_MCP_TOOL_CATALOG_PROFILE=full`) → `6,088 bytes` (7 initial tools, default `hot-cold`) = **74.7% serialized JSON byte reduction**.
+- **Measured Live MCP Wire Savings**: `25,224 bytes` (22 tools, `REAL_MCP_TOOL_CATALOG_PROFILE=full`) → `6,088 bytes` (7 initial tools, default `hot-cold`) = **75.9% serialized JSON byte reduction**.
 - **Important Real-World Limitations**:
   - `REAL-Bench-15` uses synthetic fixtures generated by `scripts/generate-examples.py` to test mathematical correctness deterministically; real smartphone recordings introduce room reverb, soft surfaces, curved paper shreds, and uncalibrated CMOS readout times (`sensor_readout_ms`).
-  - All 15 solvers intentionally use classical DSP and projective geometry rather than gigabyte neural weights. When a signal falls below physical detection thresholds (silence, flat image, low chrominance SNR), REAL reports `insufficient_signal` / `null` instead of guessing.
+  - All 16 solvers intentionally use classical DSP and projective geometry rather than gigabyte neural weights. When a signal falls below physical detection thresholds (silence, flat image, low chrominance SNR), REAL reports `insufficient_signal` / `null` instead of guessing.
 
 ---
 

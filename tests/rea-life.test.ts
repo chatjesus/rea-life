@@ -25,6 +25,7 @@ import { applySetupPlan, buildSetupPlan } from "../src/cli/setupCommand.js";
 import { RECONSTRUCT_SHREDDED_DOCUMENT_CONTRACT } from "../src/contracts/toolContracts.js";
 import {
   createPhysicalEvidence,
+  physicalEvidenceSchema,
   verifyEvidenceIntegrity,
 } from "../src/domain/evidence.js";
 import { runProductionMcpDoctor } from "../src/mcpDoctor.js";
@@ -170,7 +171,7 @@ describe("REAL (rea-life) v1.0 Full Production Verification Suite", () => {
     }
   });
 
-  it("enforces fail-closed authorized-use guardrails across privacy and viseme tools", async () => {
+  it("enforces fail-closed authorized-use guardrails across privacy, burst and viseme tools", async () => {
     const session = new PhysicalSession();
     for (const [tool, args] of [
       [
@@ -181,6 +182,8 @@ describe("REAL (rea-life) v1.0 Full Production Verification Suite", () => {
         "analyze_lip_kinematics",
         { path: resolve(EXAMPLES_DIR, "silent_lip_visemes.mp4"), intended_context: "unauthorized_context" },
       ],
+      ["align_burst_superres", { intended_context: "unauthorized_context" }],
+      ["align_burst_superres", {}],
     ] as const) {
       const res = await session.executeTool(tool, args as Record<string, unknown>);
       expect(res.ok).toBe(false);
@@ -454,6 +457,137 @@ describe("REAL (rea-life) v1.0 Full Production Verification Suite", () => {
     }
   });
 
+  it("checks measured burst phases, reconstructed detail and evidence across paths", async () => {
+    const root = mkdtempSync(join(tmpdir(), "real-burst-"));
+    try {
+      const session = new PhysicalSession();
+      const run = (folder: string) => session.executeTool("align_burst_superres", {
+        path: resolve(EXAMPLES_DIR, "shifted_burst_120fps.mp4"),
+        intended_context: "accessibility_or_own_media",
+        output_dir: join(root, folder),
+        detail: "complete",
+      });
+      const a = await run("a");
+      const b = await run("b");
+      if (!a.ok || !b.ok) throw new Error("Burst fixture failed");
+      const ev = physicalEvidenceSchema.parse(a.value.evidence);
+      expect(verifyEvidenceIntegrity(ev)).toBe(true);
+      expect(ev.evidence_id).toBe(physicalEvidenceSchema.parse(b.value.evidence).evidence_id);
+      expect(ev.normalized_result).toMatchObject({
+        signal_status: "ok", frames_decoded: 12, frames_used: 12,
+        native_center_crop_px: [128, 96], phase_counts_00_10_01_11: [3, 3, 3, 3],
+        conflict_sites: 0, unsampled_sites: 5,
+      });
+      const phases = [[0, 0], [0.5, 0], [0.5, 0.5], [0, 0.5]] as const;
+      if (!Array.isArray(ev.raw_series)) throw new Error("Missing frame shifts");
+      expect(ev.raw_series).toHaveLength(12);
+      for (const [i, row] of ev.raw_series.entries()) {
+        const [dx, dy] = phases[i % 4]!;
+        const base = [0, -1, 1][Math.floor(i / 4)]!;
+        expect(row.dx_px).toBeCloseTo(base + dx, 1);
+        expect(row.dy_px).toBeCloseTo(-base + dy, 1);
+      }
+      const peak = ev.measurements[0];
+      expect(peak?.unit).toBe("px");
+      expect(peak?.value).toBeCloseTo(Math.hypot(1, 1.5), 1);
+      if (!peak?.visual_proof_path) throw new Error("Missing burst proof");
+      // Measure the reconstructed samples, not just the shift estimates. The fine
+      // grating at 0.625 cycles/input pixel aliases in any individual frame.
+      const luma = execFileSync(process.env.REAL_FFMPEG_COMMAND ?? "ffmpeg", [
+        "-v", "error", "-i", peak.visual_proof_path, "-vf", "crop=256:192:0:16",
+        "-frames:v", "1", "-pix_fmt", "gray", "-f", "rawvideo", "pipe:1",
+      ]);
+      expect(luma.length).toBe(256 * 192);
+      let error = 0;
+      for (let j = 6; j < 186; j++) {
+        for (let i = 6; i < 250; i++) {
+          const x = i / 2, y = j / 2;
+          const truth = 126 + 34 * Math.sin(0.69 * x + 0.13 * y)
+            + 29 * Math.cos(0.87 * y - 0.21 * x) + 17 * Math.sin(0.35 * x - 0.43 * y)
+            + 20 * Math.cos(1.25 * Math.PI * x);
+          error += Math.abs(luma[j * 256 + i]! - truth);
+        }
+      }
+      expect(error / (244 * 180)).toBeLessThan(3);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  }, 30_000);
+
+  it("counts each decoded sample once and marks a moving patch as unknown", async () => {
+    const root = mkdtempSync(join(tmpdir(), "real-burst-support-"));
+    try {
+      const session = new PhysicalSession();
+      const ffmpeg = process.env.REAL_FFMPEG_COMMAND ?? "ffmpeg";
+      const frameSize = 128 * 96;
+      const frames = execFileSync(ffmpeg, [
+        "-v", "error", "-i", resolve(EXAMPLES_DIR, "shifted_burst_120fps.mp4"),
+        "-vsync", "0", "-pix_fmt", "gray", "-f", "rawvideo", "pipe:1",
+      ]);
+      const run = async (name: string, samples: Buffer) => {
+        const path = join(root, name + ".mp4");
+        execFileSync(ffmpeg, [
+          "-v", "error", "-f", "rawvideo", "-pix_fmt", "gray", "-s", "128x96", "-r", "240",
+          "-i", "pipe:0", "-c:v", "libx264", "-crf", "0", "-pix_fmt", "yuv420p", path,
+        ], { input: samples });
+        const res = await session.executeTool("align_burst_superres", {
+          path, intended_context: "accessibility_or_own_media", output_dir: root, detail: "complete",
+        });
+        if (!res.ok) throw new Error("Failed to analyze " + name);
+        return physicalEvidenceSchema.parse(res.value.evidence);
+      };
+      const first = frames.subarray(0, 4 * frameSize);
+      const replay = await run("loop", Buffer.concat([first, first, first]));
+      expect(replay.normalized_result).toMatchObject({
+        signal_status: "insufficient_signal", frames_used: 4, frames_decoded: 12,
+      });
+      expect(replay.raw_series).toContainEqual({ frame: 4, accepted: false, reason: "repeated_samples" });
+
+      // A transient bright patch must not be averaged into the static background.
+      for (let y = 10; y < 20; y++) frames.fill(255, y * 128 + 8, y * 128 + 18);
+      const motion = await run("patch", frames);
+      expect(motion.normalized_result).toMatchObject({ signal_status: "ok", fps: 240 });
+      expect(motion.normalized_result.conflict_sites).toBeGreaterThan(100);
+      const path = motion.measurements[0]?.visual_proof_path;
+      if (!path) throw new Error("Missing support map");
+      const pixel = execFileSync(ffmpeg, [
+        "-v", "error", "-i", path, "-vf", "crop=1:1:24:46",
+        "-frames:v", "1", "-pix_fmt", "rgb24", "-f", "rawvideo", "pipe:1",
+      ]);
+      expect([...pixel]).toEqual([247, 58, 133]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  }, 30_000);
+
+  it("withholds a reconstruction for static, short and retimed bursts", async () => {
+    const root = mkdtempSync(join(tmpdir(), "real-burst-weak-"));
+    try {
+      const session = new PhysicalSession();
+      const original = resolve(EXAMPLES_DIR, "shifted_burst_120fps.mp4");
+      for (const [name, filter, n] of [
+        ["still", "select=eq(n\\,0),loop=loop=11:size=1:start=0", "12"],
+        ["short", "null", "5"],
+        ["retimed", "setpts=4*PTS,fps=30", "12"],
+      ] as const) {
+        const path = join(root, name + ".mp4");
+        execFileSync(process.env.REAL_FFMPEG_COMMAND ?? "ffmpeg", [
+          "-v", "error", "-i", original, "-vf", filter, "-frames:v", n, "-pix_fmt", "yuv420p", path,
+        ]);
+        const res = await session.executeTool("align_burst_superres", {
+          path, output_dir: root, intended_context: "accessibility_or_own_media",
+        });
+        if (!res.ok) throw new Error("Failed to check " + name);
+        expect(res.value.evidence).toMatchObject({
+          normalized_result: { signal_status: "insufficient_signal" },
+          measurements: [], unknowns: [expect.any(String)],
+        });
+      }
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  }, 30_000);
+
   it("extracts lip/jaw viseme syllables from silent speech video", async () => {
     const session = new PhysicalSession();
     const res = await session.executeTool("analyze_lip_kinematics", {
@@ -630,7 +764,7 @@ describe("REAL (rea-life) v1.0 Full Production Verification Suite", () => {
         total_tools: number;
       };
       expect(health.ok).toBe(true);
-      expect(health.total_tools).toBe(22);
+      expect(health.total_tools).toBe(23);
 
       await client.connect(transport);
       const hotList = await client.listTools();
@@ -741,7 +875,7 @@ describe("REAL (rea-life) v1.0 Full Production Verification Suite", () => {
       }),
     ) as { total_tools: number; version: string };
     expect(cat.version).toBe(REAL_VERSION);
-    expect(cat.total_tools).toBe(22);
+    expect(cat.total_tools).toBe(23);
 
     const help = execFileSync(
       process.execPath,
@@ -1239,10 +1373,10 @@ describe("REAL (rea-life) v1.0 Full Production Verification Suite", () => {
     }
   });
 
-  it("passes end-to-end production stdio MCP doctor verification with 22 total catalog tools", async () => {
+  it("passes end-to-end production stdio MCP doctor verification with 23 total catalog tools", async () => {
     const report = await runProductionMcpDoctor();
     expect(report.healthy).toBe(true);
-    expect(report.catalog_identity.total_tools).toBe(22);
+    expect(report.catalog_identity.total_tools).toBe(23);
   });
 
   it("[P0-HONESTY] rejects silence, single-impact audio, flat images, and uniform RGB video without fabricated measurements", async () => {

@@ -185,6 +185,36 @@ def gen_guitar_riff_wav(path: str, sr: int = 48000) -> None:
         wf.writeframes(raw)
 
 
+def gen_shifted_burst(path: str) -> None:
+    """Three passes over all four half-pixel phases of a continuous test chart."""
+    width, height = 128, 96
+    rng = random.Random(137)
+    frames = bytearray()
+    shifts = [(0, 0), (0.5, 0), (0.5, 0.5), (0, 0.5)]
+    for ox, oy in [(0, 0), (-1, 1), (1, -1)]:
+        for dx, dy in shifts:
+            for y in range(height):
+                for x in range(width):
+                    u, v = x - ox - dx, y - oy - dy
+                    # Coarse structure for registration + a fine grating above 0.5 cycles/px.
+                    level = (
+                        126
+                        + 34 * math.sin(0.69 * u + 0.13 * v)
+                        + 29 * math.cos(0.87 * v - 0.21 * u)
+                        + 17 * math.sin(0.35 * u - 0.43 * v)
+                        + 20 * math.cos(math.tau * 0.625 * u)
+                    )
+                    frames.append(round(level) + rng.randint(-4, 4))
+    subprocess.run(
+        [
+            "ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "gray",
+            "-s", f"{width}x{height}", "-r", "120", "-i", "pipe:0", "-c:v", "libx264",
+            "-crf", "5", "-pix_fmt", "yuv420p", "-threads", "1", path,
+        ],
+        input=frames, check=True, timeout=30,
+    )
+
+
 def gen_rppg_72bpm_mp4(path: str) -> None:
     # 6 seconds @ 24 fps, 160x120 skin patch with 1.20 Hz (72.0 BPM) green hemoglobin modulation
     w, h, fps, dur = 160, 120, 24, 6
@@ -618,6 +648,7 @@ def main() -> None:
     gen_tilted_doc_quad(os.path.join(ex_dir, "tilted_doc_quad.png"))
     gen_guitar_riff_wav(os.path.join(ex_dir, "guitar_riff_a_minor.wav"))
     gen_watch_escapement_wav(os.path.join(ex_dir, "watch_escapement_28800bph.wav"))
+    gen_shifted_burst(os.path.join(ex_dir, "shifted_burst_120fps.mp4"))
     gen_rppg_72bpm_mp4(os.path.join(ex_dir, "rppg_72bpm_pulse.mp4"))
     gen_silent_lip_visemes_mp4(os.path.join(ex_dir, "silent_lip_visemes.mp4"))
     gen_casual_selfie_portrait(os.path.join(ex_dir, "casual_selfie_portrait.png"))
@@ -625,7 +656,7 @@ def main() -> None:
     gen_card_riffle_demo_mp4(os.path.join(ex_dir, "card_riffle_demo.mp4"))
     gen_pen_barrel_writing_mp4(os.path.join(ex_dir, "pen_barrel_writing.mp4"))
     gen_sample_real_bundle(os.path.join(ex_dir, "sample_phone_capture.real"), pwm_png, tap_wav)
-    print("Generated 17 ground-truth physical benchmark fixtures (incl. .real bundle) in", ex_dir)
+    print("Generated 18 ground-truth physical benchmark fixtures (incl. .real bundle) in", ex_dir)
 
 
 if __name__ == "__main__":
