@@ -348,6 +348,33 @@ export const DECODE_ROLLING_SHUTTER_CONTRACT = defineToolContract({
   ],
 });
 
+export const MEASURE_LENS_MTF50_CONTRACT = defineToolContract({
+  name: "measure_lens_mtf50",
+  title: "Slanted-edge sharpness and lateral color shift",
+  description:
+    "Measure luminance MTF50 in cycles/pixel and red and blue offsets from green. Center one straight, high-contrast gray edge tilted 2–12 degrees from vertical or horizontal in a native-resolution photo. Uses the central 512 x 512 pixels at most.",
+  family: "optics",
+  hot: false,
+  cli: true,
+  cliPositional: "path",
+  idempotent: true,
+  readOnly: true,
+  returnsTargetContent: true,
+  inputShape: {
+    path: optionalTargetPath,
+    transfer: z.enum(["srgb", "linear"]).default("srgb").describe("Encoding of the input RGB values."),
+    output_dir: z.string().optional(),
+    detail: detailOption,
+  },
+  schemaFactory: (s) => z.object(s),
+  examples: [
+    {
+      title: "Measure a Gaussian-blurred edge with known subpixel RGB shifts",
+      input: { path: "./examples/lens_slanted_edge.png" },
+    },
+  ],
+});
+
 export const ENHANCE_OPTICAL_FORENSICS_CONTRACT = defineToolContract({
   name: "enhance_optical_forensics",
   title: "Optical Forensics: Richardson-Lucy Motion Deblur & Raking-Light Relief",
@@ -634,6 +661,7 @@ export const ALL_TOOL_CONTRACTS: readonly ToolContract[] = Object.freeze([
   UNWARP_DOCUMENT_CONTRACT,
   RESTORE_BW_PHOTO_CONTRACT,
   DECODE_ROLLING_SHUTTER_CONTRACT,
+  MEASURE_LENS_MTF50_CONTRACT,
   ENHANCE_OPTICAL_FORENSICS_CONTRACT,
   FORMAT_ID_PHOTO_CONTRACT,
   MEASURE_RPPG_PULSE_CONTRACT,

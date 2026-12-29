@@ -354,6 +354,7 @@ export class PhysicalSession {
       case "restore_bw_photo":
       case "format_id_photo":
       case "decode_rolling_shutter":
+      case "measure_lens_mtf50":
       case "enhance_optical_forensics":
       case "measure_rppg_pulse":
       case "reverse_guitar_tab":
@@ -365,6 +366,7 @@ export class PhysicalSession {
         if (!targetRes.ok) return targetRes;
         const derivedOps = new Set([
           "decode_rolling_shutter",
+          "measure_lens_mtf50",
           "analyze_vibro_acoustics",
           "unwarp_document",
           "restore_bw_photo",

@@ -20,6 +20,22 @@ sys.path.insert(0, os.path.join(ROOT, "bridge"))
 from hud_canvas import DARK_BG, WHITE, HudCanvas, write_rgb_png  # noqa: E402
 
 
+def gen_lens_slanted_edge(path: str) -> None:
+    """Sample an ideal step convolved with a Gaussian PSF in linear light."""
+    w, h = 257, 193  # Odd dimensions catch accidental resizing during decoding.
+    sigma, slope = 1.1, 0.093
+    offsets = (0.5, 0.0, -0.35)  # R, G, B along the edge normal, in pixels
+    buf = bytearray()
+    for y in range(h):
+        for x in range(w):
+            distance = (x - w // 2 - slope * (y - h // 2)) / math.hypot(1, slope)
+            for shift in offsets:
+                level = 0.45 + 0.4 * math.erf((distance - shift) / (math.sqrt(2) * sigma))
+                # Both plateaus are above the linear toe of the sRGB curve.
+                buf.append(round(255 * (1.055 * level ** (1 / 2.4) - 0.055)))
+    write_rgb_png(path, w, h, buf)
+
+
 def gen_pwm_480hz_image(path: str) -> None:
     w, h = 640, 740
     fs = h / 0.0148
@@ -609,6 +625,7 @@ def main() -> None:
     pwm_png = os.path.join(ex_dir, "pwm_480hz_screen.png")
     tap_wav = os.path.join(ex_dir, "watermelon_tap_156hz.wav")
     gen_pwm_480hz_image(pwm_png)
+    gen_lens_slanted_edge(os.path.join(ex_dir, "lens_slanted_edge.png"))
     gen_shredded_document(os.path.join(ex_dir, "shredded_receipt_5strips.png"))
     gen_bouncing_ball_wav(os.path.join(ex_dir, "bouncing_ball_e075.wav"))
     gen_watermelon_tap_wav(tap_wav)
@@ -625,7 +642,7 @@ def main() -> None:
     gen_card_riffle_demo_mp4(os.path.join(ex_dir, "card_riffle_demo.mp4"))
     gen_pen_barrel_writing_mp4(os.path.join(ex_dir, "pen_barrel_writing.mp4"))
     gen_sample_real_bundle(os.path.join(ex_dir, "sample_phone_capture.real"), pwm_png, tap_wav)
-    print("Generated 17 ground-truth physical benchmark fixtures (incl. .real bundle) in", ex_dir)
+    print("Generated 18 ground-truth physical benchmark fixtures (incl. .real bundle) in", ex_dir)
 
 
 if __name__ == "__main__":
