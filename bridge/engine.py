@@ -19,6 +19,7 @@ SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 if SCRIPT_DIR not in sys.path:
     sys.path.insert(0, SCRIPT_DIR)
 
+from solvers_burst import run_align_burst_superres  # noqa: E402
 from solvers_kinematics import (  # noqa: E402
     run_analyze_card_riffle,
     run_open_capture,
@@ -48,6 +49,7 @@ DISPATCH_TABLE: Dict[
     str, Callable[[Dict[str, Any], Dict[str, Any], str], Dict[str, Any]]
 ] = {
     "open_capture": run_open_capture,
+    "align_burst_superres": run_align_burst_superres,
     "analyze_card_riffle": run_analyze_card_riffle,
     "trace_pen_kinematics": run_trace_pen_kinematics,
     "solve_rigid_body_acoustics": run_solve_rigid_body_acoustics,

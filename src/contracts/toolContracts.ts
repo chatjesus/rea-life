@@ -377,6 +377,33 @@ export const ENHANCE_OPTICAL_FORENSICS_CONTRACT = defineToolContract({
   ],
 });
 
+export const ALIGN_BURST_SUPERRES_CONTRACT = defineToolContract({
+  name: "align_burst_superres",
+  title: "Align a Handheld Burst on a 2x Sample Grid",
+  description:
+    "Register 6-12 frames of a static scene at 120 or 240 fps. Returns subpixel shifts, measured coverage, and a luma proof with gaps and conflicts marked. Uses the native center crop (up to 256 px per side). Requires owned or authorized accessibility footage.",
+  family: "optics",
+  hot: false,
+  cli: true,
+  cliPositional: "path",
+  idempotent: true,
+  readOnly: true,
+  returnsTargetContent: true,
+  inputShape: {
+    path: optionalTargetPath,
+    intended_context: z.enum(["accessibility_or_own_media", "unauthorized_context"]),
+    output_dir: z.string().optional(),
+    detail: detailOption,
+  },
+  schemaFactory: (s) => z.object(s),
+  examples: [
+    {
+      title: "Align a synthetic chart filmed at four subpixel phases",
+      input: { path: "./examples/shifted_burst_120fps.mp4", intended_context: "accessibility_or_own_media" },
+    },
+  ],
+});
+
 export const MEASURE_RPPG_PULSE_CONTRACT = defineToolContract({
   name: "measure_rppg_pulse",
   title: "Non-Contact Camera Heart-Rate Radar (POS rPPG Optical Pulse)",
@@ -636,6 +663,7 @@ export const ALL_TOOL_CONTRACTS: readonly ToolContract[] = Object.freeze([
   DECODE_ROLLING_SHUTTER_CONTRACT,
   ENHANCE_OPTICAL_FORENSICS_CONTRACT,
   FORMAT_ID_PHOTO_CONTRACT,
+  ALIGN_BURST_SUPERRES_CONTRACT,
   MEASURE_RPPG_PULSE_CONTRACT,
   SOLVE_ROOM_SOLAR_BLINDS_CONTRACT,
   REVERSE_GUITAR_TAB_CONTRACT,
