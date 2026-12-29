@@ -19,6 +19,7 @@ SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 if SCRIPT_DIR not in sys.path:
     sys.path.insert(0, SCRIPT_DIR)
 
+from solvers_room import run_measure_room_rt60  # noqa: E402
 from solvers_kinematics import (  # noqa: E402
     run_analyze_card_riffle,
     run_open_capture,
@@ -57,6 +58,7 @@ DISPATCH_TABLE: Dict[
     "enhance_optical_forensics": run_enhance_optical_forensics,
     "measure_rppg_pulse": run_measure_rppg_pulse,
     "solve_room_solar_blinds": run_solve_room_solar_blinds,
+    "measure_room_rt60": run_measure_room_rt60,
     "reverse_guitar_tab": run_reverse_guitar_tab,
     "analyze_vibro_acoustics": run_analyze_vibro_acoustics,
     "audit_privacy_exposure": run_audit_privacy_exposure,

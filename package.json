@@ -39,6 +39,7 @@
     "scripts/real.mjs",
     "scripts/plugin-mcp-launcher.mjs",
     "scripts/generate-examples.py",
+    "examples/room_decay_450ms.wav",
     "examples/bouncing_ball_e075.wav",
     "examples/pwm_480hz_screen.png",
     "examples/shredded_receipt_5strips.png",

@@ -438,6 +438,33 @@ export const SOLVE_ROOM_SOLAR_BLINDS_CONTRACT = defineToolContract({
   ],
 });
 
+export const MEASURE_ROOM_RT60_CONTRACT = defineToolContract({
+  name: "measure_room_rt60",
+  title: "Room Reverberation Time and Early Decay",
+  description:
+    "Estimate broadband RT60 (T20 fit) and EDT from a single isolated clap or pop in a 48 kHz 16-bit PCM WAV or .real capture. Leave a quiet tail. Returns fit sensitivity, a decay plot and optional treatment guidance.",
+  family: "acoustics",
+  hot: false,
+  cli: true,
+  cliPositional: "path",
+  idempotent: true,
+  readOnly: true,
+  returnsTargetContent: true,
+  inputShape: {
+    path: optionalTargetPath,
+    target_rt60_s: z.number().positive().optional().describe("Optional room-specific reverberation target in seconds."),
+    output_dir: z.string().optional(),
+    detail: detailOption,
+  },
+  schemaFactory: (s) => z.object(s),
+  examples: [
+    {
+      title: "Measure a synthetic 450 ms room decay",
+      input: { path: "./examples/room_decay_450ms.wav", target_rt60_s: 0.45 },
+    },
+  ],
+});
+
 export const REVERSE_GUITAR_TAB_CONTRACT = defineToolContract({
   name: "reverse_guitar_tab",
   title: "Guitar Performance Video/Audio to 6-String ASCII Tablature",
@@ -638,6 +665,7 @@ export const ALL_TOOL_CONTRACTS: readonly ToolContract[] = Object.freeze([
   FORMAT_ID_PHOTO_CONTRACT,
   MEASURE_RPPG_PULSE_CONTRACT,
   SOLVE_ROOM_SOLAR_BLINDS_CONTRACT,
+  MEASURE_ROOM_RT60_CONTRACT,
   REVERSE_GUITAR_TAB_CONTRACT,
   ANALYZE_VIBRO_ACOUSTICS_CONTRACT,
   AUDIT_PRIVACY_EXPOSURE_CONTRACT,

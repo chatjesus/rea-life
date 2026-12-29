@@ -95,6 +95,20 @@ def gen_bouncing_ball_wav(path: str, sr: int = 48000) -> None:
         wf.writeframes(raw)
 
 
+def gen_room_decay_wav(path: str) -> None:
+    """Independent random signs give broadband excitation with known squared envelope."""
+    sr = 48_000
+    rng = random.Random(608)
+    samples = [0] * (sr // 10)
+    # Pressure falls by 10^3 in 450 ms, hence a -60 dB energy slope.
+    for i in range(3 * sr // 4):
+        magnitude = round(24576 * 10 ** (-3 * i / (sr * 0.45)))
+        samples.append(magnitude if rng.getrandbits(1) else -magnitude)
+    with wave.open(path, "wb") as out:
+        out.setparams((1, 2, sr, 0, "NONE", "not compressed"))
+        out.writeframes(struct.pack(f"<{len(samples)}h", *samples))
+
+
 def gen_watermelon_tap_wav(path: str, sr: int = 48000) -> None:
     dur = 1.0
     n = int(dur * sr)
@@ -612,6 +626,7 @@ def main() -> None:
     gen_shredded_document(os.path.join(ex_dir, "shredded_receipt_5strips.png"))
     gen_bouncing_ball_wav(os.path.join(ex_dir, "bouncing_ball_e075.wav"))
     gen_watermelon_tap_wav(tap_wav)
+    gen_room_decay_wav(os.path.join(ex_dir, "room_decay_450ms.wav"))
     gen_low_blur_redaction_screenshot(os.path.join(ex_dir, "low_blur_redaction_post.png"))
     gen_faded_receipt_relief(os.path.join(ex_dir, "faded_receipt_relief.png"))
     gen_motion_blurred_label(os.path.join(ex_dir, "motion_blurred_label.png"))
@@ -625,7 +640,7 @@ def main() -> None:
     gen_card_riffle_demo_mp4(os.path.join(ex_dir, "card_riffle_demo.mp4"))
     gen_pen_barrel_writing_mp4(os.path.join(ex_dir, "pen_barrel_writing.mp4"))
     gen_sample_real_bundle(os.path.join(ex_dir, "sample_phone_capture.real"), pwm_png, tap_wav)
-    print("Generated 17 ground-truth physical benchmark fixtures (incl. .real bundle) in", ex_dir)
+    print("Generated 18 ground-truth physical benchmark fixtures (incl. .real bundle) in", ex_dir)
 
 
 if __name__ == "__main__":
