@@ -41,6 +41,7 @@
     "scripts/generate-examples.py",
     "examples/bouncing_ball_e075.wav",
     "examples/pwm_480hz_screen.png",
+    "examples/lens_slanted_edge.png",
     "examples/shredded_receipt_5strips.png",
     "examples/guitar_riff_a_minor.wav",
     "examples/watch_escapement_28800bph.wav",

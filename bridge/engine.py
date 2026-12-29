@@ -25,6 +25,7 @@ from solvers_kinematics import (  # noqa: E402
     run_solve_rigid_body_acoustics,
     run_trace_pen_kinematics,
 )
+from solvers_lens import run_measure_lens_mtf50  # noqa: E402
 from solvers_optics_privacy import (  # noqa: E402
     run_analyze_vibro_acoustics,
     run_audit_privacy_exposure,
@@ -54,6 +55,7 @@ DISPATCH_TABLE: Dict[
     "reconstruct_shredded_document": run_reconstruct_shredded_document,
     "unwarp_document": run_unwarp_document,
     "decode_rolling_shutter": run_decode_rolling_shutter,
+    "measure_lens_mtf50": run_measure_lens_mtf50,
     "enhance_optical_forensics": run_enhance_optical_forensics,
     "measure_rppg_pulse": run_measure_rppg_pulse,
     "solve_room_solar_blinds": run_solve_room_solar_blinds,

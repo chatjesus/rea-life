@@ -62,12 +62,14 @@ def probe_media(path: str) -> Dict[str, Any]:
     }
 
 
-def _resolve_scaled_dims(path: str, max_dim: int) -> Tuple[int, int]:
+def _resolve_frame_dims(path: str, max_dim: int, native_crop: bool = False) -> Tuple[int, int]:
     info = probe_media(path)
     v = info.get("video")
     if not v or v["width"] <= 0 or v["height"] <= 0:
         raise RuntimeError(f"No readable video/image stream in {path}")
     w, h = int(v["width"]), int(v["height"])
+    if native_crop:
+        return min(w, max_dim), min(h, max_dim)
     scale = min(1.0, float(max_dim) / float(max(w, h)))
     sw = max(16, int(round(w * scale)) // 2 * 2)
     sh = max(16, int(round(h * scale)) // 2 * 2)
@@ -75,15 +77,18 @@ def _resolve_scaled_dims(path: str, max_dim: int) -> Tuple[int, int]:
 
 
 def extract_rgb_frame(
-    path: str, timestamp_sec: float = 0.0, max_dim: int = 720
+    path: str, timestamp_sec: float = 0.0, max_dim: int = 720, *, native_crop: bool = False
 ) -> Tuple[int, int, bytearray]:
-    sw, sh = _resolve_scaled_dims(path, max_dim)
+    sw, sh = _resolve_frame_dims(path, max_dim, native_crop)
     cmd = [
         FFMPEG_BIN,
         "-hide_banner",
         "-loglevel",
         "error",
     ]
+    if native_crop:
+        # Use the encoded pixel axes for sharpness and subpixel displacement.
+        cmd += ["-noautorotate"]
     if timestamp_sec > 0.001:
         cmd += ["-ss", f"{timestamp_sec:.4f}"]
     cmd += [
@@ -92,7 +97,7 @@ def extract_rgb_frame(
         "-frames:v",
         "1",
         "-vf",
-        f"scale={sw}:{sh}",
+        f"crop={sw}:{sh}:exact=1" if native_crop else f"scale={sw}:{sh}",
         "-f",
         "rawvideo",
         "-pix_fmt",
@@ -117,7 +122,7 @@ def extract_rgb_sequence(
     sample_fps: float = 12.0,
     max_dim: int = 320,
 ) -> Tuple[int, int, List[Tuple[float, bytearray]]]:
-    sw, sh = _resolve_scaled_dims(path, max_dim)
+    sw, sh = _resolve_frame_dims(path, max_dim)
     cmd = [
         FFMPEG_BIN,
         "-hide_banner",

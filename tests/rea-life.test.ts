@@ -261,6 +261,84 @@ describe("REAL (rea-life) v1.0 Full Production Verification Suite", () => {
     }
   });
 
+  it("measures native-grid slanted-edge MTF50 and signed channel shifts", async () => {
+    const session = new PhysicalSession();
+    const res = await session.executeTool("measure_lens_mtf50", {
+      path: resolve(EXAMPLES_DIR, "lens_slanted_edge.png"),
+      detail: "complete",
+    });
+    expect(res.ok).toBe(true);
+    if (res.ok) {
+      const ev = res.value.evidence as Record<string, unknown>;
+      const norm = ev.normalized_result as Record<string, unknown>;
+      expect(norm.signal_status).toBe("measured");
+      expect(norm.crop_size_px).toEqual([257, 193]);
+      expect(norm.positive_normal).toBe("right");
+      expect(Number(norm.edge_slant_degrees)).toBeCloseTo(5.313, 1);
+      // Gaussian MTF times the magnitude of the weighted RGB phase sum:
+      // exp(-2 pi^2 sigma^2 f^2) * |sum w_c exp(-2 pi i f shift_c)| = 0.5.
+      expect(Math.abs(Number(norm.mtf50_cycles_per_pixel) - 0.166582)).toBeLessThan(0.004);
+      expect(Math.abs(Number(norm.red_minus_green_px) - 0.5)).toBeLessThan(0.035);
+      expect(Math.abs(Number(norm.blue_minus_green_px) + 0.35)).toBeLessThan(0.035);
+      expect(existsSync(String(norm.annotated_hud_png))).toBe(true);
+      const curve = ev.raw_series as { cycles_per_pixel: number; mtf: number }[];
+      expect(curve).toHaveLength(129);
+      expect(curve[0]).toEqual({ cycles_per_pixel: 0, mtf: 1 });
+      expect(curve[64]?.mtf).toBeCloseTo(0.20989, 2);
+      expect(curve[128]?.cycles_per_pixel).toBe(0.5);
+      const measurements = ev.measurements as { epistemic_tier: string; uncertainty: { plus_minus: number } }[];
+      expect(measurements).toHaveLength(3);
+      for (const measurement of measurements) {
+        expect(measurement.epistemic_tier).toBe("derived");
+        expect(measurement.uncertainty.plus_minus).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it("preserves a sharp falling horizontal edge and rejects a second colored stripe", async () => {
+    const tmp = mkdtempSync(join(tmpdir(), "real-edge-"));
+    try {
+      const session = new PhysicalSession();
+      for (const stripe of [false, true]) {
+        const path = join(tmp, stripe ? "stripe.png" : "step.png");
+        const pixels = Buffer.alloc(128 * 128 * 3);
+        for (let y = 0; y < 128; y++) {
+          for (let x = 0; x < 128; x++) {
+            const d = y - 64 + (x - 64) / 8;
+            const p = 3 * (y * 128 + x);
+            pixels[p] = d < 0.5 || (stripe && d > 3 && d < 6) ? 238 : 13;
+            pixels[p + 1] = d < 0 ? 216 : 33;
+            pixels[p + 2] = d < -0.25 ? 185 : 60;
+          }
+        }
+        execFileSync("ffmpeg", [
+          "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "128x128",
+          "-i", "pipe:0", "-frames:v", "1", path,
+        ], { input: pixels });
+        const res = await session.executeTool("measure_lens_mtf50", {
+          path, transfer: "linear", output_dir: tmp,
+        });
+        expect(res.ok).toBe(true);
+        if (res.ok) {
+          const ev = res.value.evidence as Record<string, unknown>;
+          const norm = ev.normalized_result as Record<string, unknown>;
+          expect(norm.mtf50_cycles_per_pixel).toBeNull();
+          if (stripe) {
+            expect(norm.signal_status).toBe("insufficient_edge");
+            expect(norm.red_minus_green_px).toBeNull();
+          } else {
+            expect(norm.signal_status).toBe("no_crossing_to_nyquist");
+            expect(norm.positive_normal).toBe("down");
+            expect(Math.abs(Number(norm.red_minus_green_px) - 0.5)).toBeLessThan(0.1);
+            expect(Math.abs(Number(norm.blue_minus_green_px) + 0.25)).toBeLessThan(0.1);
+          }
+        }
+      }
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
   it("reconstructs exact ground-truth permutation [1,3,4,0,2] of 5 shredded receipt strips & honors 32 KiB overflow paging", async () => {
     const session = new PhysicalSession();
     const res = await session.executeTool("reconstruct_shredded_document", {
@@ -630,7 +708,7 @@ describe("REAL (rea-life) v1.0 Full Production Verification Suite", () => {
         total_tools: number;
       };
       expect(health.ok).toBe(true);
-      expect(health.total_tools).toBe(22);
+      expect(health.total_tools).toBe(23);
 
       await client.connect(transport);
       const hotList = await client.listTools();
@@ -741,7 +819,7 @@ describe("REAL (rea-life) v1.0 Full Production Verification Suite", () => {
       }),
     ) as { total_tools: number; version: string };
     expect(cat.version).toBe(REAL_VERSION);
-    expect(cat.total_tools).toBe(22);
+    expect(cat.total_tools).toBe(23);
 
     const help = execFileSync(
       process.execPath,
@@ -1239,10 +1317,10 @@ describe("REAL (rea-life) v1.0 Full Production Verification Suite", () => {
     }
   });
 
-  it("passes end-to-end production stdio MCP doctor verification with 22 total catalog tools", async () => {
+  it("passes end-to-end production stdio MCP doctor verification with 23 total catalog tools", async () => {
     const report = await runProductionMcpDoctor();
     expect(report.healthy).toBe(true);
-    expect(report.catalog_identity.total_tools).toBe(22);
+    expect(report.catalog_identity.total_tools).toBe(23);
   });
 
   it("[P0-HONESTY] rejects silence, single-impact audio, flat images, and uniform RGB video without fabricated measurements", async () => {
@@ -1294,6 +1372,19 @@ write_wav(${JSON.stringify(oneClickWav)}, one, sr)
       if (resFlat.ok) {
         expect(resFlat.value.evidence.normalized_result.signal_status).toBe("insufficient_modulation");
         expect(resFlat.value.evidence.normalized_result.dominant_flicker_frequency_hz).toBeNull();
+      }
+
+      const resEdge = await session.executeTool("measure_lens_mtf50", { path: flatPng, output_dir: tmp });
+      expect(resEdge.ok).toBe(true);
+      if (resEdge.ok) {
+        const ev = resEdge.value.evidence as Record<string, unknown>;
+        expect(ev.normalized_result).toMatchObject({
+          signal_status: "insufficient_edge",
+          mtf50_cycles_per_pixel: null,
+          red_minus_green_px: null,
+          blue_minus_green_px: null,
+        });
+        expect(ev.measurements).toEqual([]);
       }
 
       const resUni = await session.executeTool("measure_rppg_pulse", { path: uniformMp4, output_dir: tmp });
