@@ -31,12 +31,12 @@
 
 多模态大模型直接看 24–30 帧压缩视频时，亚毫秒级的声学碰撞、高频屏幕频闪和精确几何关系都会在帧采样中丢失，模型只能靠“猜”。
 
-架构灵感来自 [morluto/rea](https://github.com/morluto/rea) 的微内核设计，**REAL** 把普通智能手机的传感器（CMOS 卷帘行扫描、48kHz 无损麦克风、200Hz 陀螺仪）与 **15 个纯 Python 3 标准库 + FFmpeg 确定性物理求解器**统一封装成 **CLI、中英双语本地工作台与渐进式 MCP 服务**，直接接入 Claude Code、Codex 与 Cursor：
+架构灵感来自 [morluto/rea](https://github.com/morluto/rea) 的微内核设计，**REAL** 把普通智能手机的传感器（CMOS 卷帘行扫描、48kHz 无损麦克风、200Hz 陀螺仪）与 **16 个纯 Python 3 标准库 + FFmpeg 确定性物理求解器**统一封装成 **CLI、中英双语本地工作台与渐进式 MCP 服务**，直接接入 Claude Code、Codex 与 Cursor：
 
 - **零重型依赖**：无需 PyTorch、CUDA 或 OpenCV，普通 CPU 平均耗时 **~224 ms**，全部数据 100% 留在本机。
 - **诚实拒答机制**：送入纯静音、单次敲击、纯色空白图或低信噪比视频时，明确返回 `insufficient_signal` 与 `null`，绝不编造兜底数字。
 - **跨目录不变的内容寻址证据（`ev_<sha256>`）**：严格区分 `observed`（观测）、`derived`（推导）与 `inferred`（先验推断）层级，附带 SI 单位与 `±` 误差区间。
-- **MCP 初始上下文体积减少 74.7%**：默认 `hot-cold` 按需加载仅暴露 7 个核心工具（`6,088 B`，对比全量 21 工具 `24,040 B`），调用 `discover_tools` 后再动态加载专业算子。
+- **MCP 初始上下文体积减少 75.8%**：默认 `hot-cold` 按需加载仅暴露 7 个核心工具（`6,088 B`，对比全量 22 工具 `25,172 B`），调用 `discover_tools` 后再动态加载专业算子。
 
 ---
 
@@ -64,12 +64,13 @@ npm run benchmark
 
 ---
 
-## 三大能力支柱（15 个本地离线求解器）
+## 三大能力支柱（16 个本地离线求解器）
 
 1. **高频传感物理测量（大模型看不清的毫秒级世界）**：
    - `solve_rigid_body_acoustics`：48kHz 弹跳反弹高度、恢复系数 $e$ 与第 4 次落地时刻预测
    - `decode_rolling_shutter`：单张照片 CMOS 卷帘频闪条纹解调与 IEEE 1789 护眼评估
    - `analyze_vibro_acoustics`：机械手表走时日差听诊（BPH / s/d）、敲击声共振空鼓检测、转速测定
+   - `measure_room_rt60` 用单次拍手后的衰减曲线分别估算 RT60 和早期衰减时间 EDT。输入 48 kHz、16 位的单声道或双声道 PCM WAV，或带此音轨的 `.real` 录制包。保留安静的尾音，总时长不超过 12 秒。拟合条件不足的结果返回 `null`。± 表示拟合对计时分辨率和斜率变化的敏感程度，建议在多个位置复测。运行 `node scripts/real.mjs measure-room-rt60 examples/room_decay_450ms.wav --target-rt60-s 0.45 --json` 可复现样例。
    - `measure_rppg_pulse`：非接触面部微血管光学脉搏演示（低信噪比自动拒答）
    - `analyze_card_riffle`：音画同步三联高速洗牌运动学分析
 2. **零幻觉文档与影像复原（不脑补假像素）**：
@@ -90,4 +91,4 @@ npm run benchmark
 ## 评测与边界说明
 
 - 完整技术论文与 16 项合成真值基准详情见 [paper/PAPER_FULL.md](../../paper/PAPER_FULL.md)；真实物理拍摄会受房间混响、软质地面、弯曲纸条和未标定 CMOS 读出时间影响，结果中的 `limitations` 与 `unknowns` 会明确给出误差假设。
-- 欢迎在 [Issues #1–#4](https://github.com/chatjesus/rea-life/issues) 和 [Discussions](https://github.com/chatjesus/rea-life/discussions) 一起贡献新的零依赖物理求解器（如拍手测房间混响 RT60、镜头锐度 MTF50 等）。MIT 开源协议。
+- 欢迎在 [Issues #1–#4](https://github.com/chatjesus/rea-life/issues) 和 [Discussions](https://github.com/chatjesus/rea-life/discussions) 一起贡献新的零依赖物理求解器（如镜头锐度 MTF50、多帧超分辨率 等）。MIT 开源协议。

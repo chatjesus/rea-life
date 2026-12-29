@@ -25,6 +25,7 @@ import { applySetupPlan, buildSetupPlan } from "../src/cli/setupCommand.js";
 import { RECONSTRUCT_SHREDDED_DOCUMENT_CONTRACT } from "../src/contracts/toolContracts.js";
 import {
   createPhysicalEvidence,
+  physicalEvidenceSchema,
   verifyEvidenceIntegrity,
 } from "../src/domain/evidence.js";
 import { runProductionMcpDoctor } from "../src/mcpDoctor.js";
@@ -379,6 +380,80 @@ describe("REAL (rea-life) v1.0 Full Production Verification Suite", () => {
     }
   });
 
+  it("recovers both room decay times, fit limits and a path-independent proof", async () => {
+    const root = mkdtempSync(join(tmpdir(), "real-room-"));
+    try {
+      const session = new PhysicalSession();
+      const run = (folder: string) => session.executeTool("measure_room_rt60", {
+        path: resolve(EXAMPLES_DIR, "room_decay_450ms.wav"),
+        target_rt60_s: 0.3,
+        output_dir: join(root, folder),
+        detail: "complete",
+      });
+      const first = await run("a");
+      const second = await run("b");
+      if (!first.ok || !second.ok) throw new Error("Cannot measure the room fixture");
+      const ev = physicalEvidenceSchema.parse(first.value.evidence);
+      expect(ev.evidence_id).toBe(physicalEvidenceSchema.parse(second.value.evidence).evidence_id);
+      expect(verifyEvidenceIntegrity(ev)).toBe(true);
+      expect(ev.normalized_result).toMatchObject({
+        signal_status: "ok", onset_s: 0.1, sample_rate_hz: 48000,
+        room_treatment: { epistemic_tier: "inferred", target_rt60_s: 0.3 },
+      });
+      expect(ev.normalized_result.rt60_s).toBeCloseTo(0.45, 3);
+      expect(ev.normalized_result.edt_s).toBeCloseTo(0.45, 3);
+      if (!Array.isArray(ev.raw_series)) throw new Error("Missing decay trace");
+      expect(ev.raw_series[0]).toEqual({ elapsed_ms: 0, decay_db: 0 });
+      expect(ev.measurements).toHaveLength(2);
+      for (const m of ev.measurements) {
+        expect(m.epistemic_tier).toBe("derived");
+        expect(m.unit).toBe("s");
+        expect(m.uncertainty.plus_minus).toBeGreaterThan(0);
+        if (!m.visual_proof_path) throw new Error("Missing room proof");
+        expect(readFileSync(m.visual_proof_path).subarray(1, 4).toString()).toBe("PNG");
+      }
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("separates early and late room decay on opposite-polarity stereo and withholds truncated T20", async () => {
+    const root = mkdtempSync(join(tmpdir(), "real-decay-"));
+    try {
+      const path = join(root, "stereo.wav");
+      const cut = join(root, "cut.wav");
+      // Specify remaining energy, then difference it to get sample power.
+      // The first 5 dB take 20 ms. Later, 20 dB take 210 ms (RT60 = 630 ms).
+      execFileSync("python3", ["-c", `
+import math, struct, sys, wave
+def remaining(i):
+    t = i / 48000
+    return 10 ** (-(250 * min(t, .02) + 60 * max(0, t - .02) / .63) / 10)
+for name, count in zip(sys.argv[1:], (48000, 9600)):
+    with wave.open(name, "wb") as w:
+        w.setparams((2, 2, 48000, 0, "NONE", "not compressed"))
+        pcm = bytearray()
+        for i in range(count):
+            v = round(500000 * math.sqrt(remaining(i) - remaining(i + 1))) * (-1) ** i
+            pcm.extend(struct.pack("<hh", v, -v))
+        w.writeframes(pcm + bytes(4 * (48000 - count)))
+`, path, cut]);
+      const session = new PhysicalSession();
+      const full = await session.executeTool("measure_room_rt60", { path, output_dir: root, detail: "complete" });
+      const short = await session.executeTool("measure_room_rt60", { path: cut, output_dir: root, detail: "complete" });
+      if (!full.ok || !short.ok) throw new Error("Cannot analyze the test captures");
+      const result = physicalEvidenceSchema.parse(full.value.evidence).normalized_result;
+      expect(result.rt60_s).toBeCloseTo(0.63, 2);
+      expect(result.edt_s).toBeGreaterThan(0.4);
+      expect(result.edt_s).toBeLessThan(0.55);
+      expect(physicalEvidenceSchema.parse(short.value.evidence).normalized_result).toMatchObject({
+        signal_status: "partial", rt60_s: null, room_treatment: null,
+      });
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it("transcribes A-minor pentatonic guitar riff into 6-string ASCII tablature", async () => {
     const session = new PhysicalSession();
     const res = await session.executeTool("reverse_guitar_tab", {
@@ -630,7 +705,7 @@ describe("REAL (rea-life) v1.0 Full Production Verification Suite", () => {
         total_tools: number;
       };
       expect(health.ok).toBe(true);
-      expect(health.total_tools).toBe(22);
+      expect(health.total_tools).toBe(23);
 
       await client.connect(transport);
       const hotList = await client.listTools();
@@ -741,7 +816,7 @@ describe("REAL (rea-life) v1.0 Full Production Verification Suite", () => {
       }),
     ) as { total_tools: number; version: string };
     expect(cat.version).toBe(REAL_VERSION);
-    expect(cat.total_tools).toBe(22);
+    expect(cat.total_tools).toBe(23);
 
     const help = execFileSync(
       process.execPath,
@@ -1239,10 +1314,10 @@ describe("REAL (rea-life) v1.0 Full Production Verification Suite", () => {
     }
   });
 
-  it("passes end-to-end production stdio MCP doctor verification with 22 total catalog tools", async () => {
+  it("passes end-to-end production stdio MCP doctor verification with 23 total catalog tools", async () => {
     const report = await runProductionMcpDoctor();
     expect(report.healthy).toBe(true);
-    expect(report.catalog_identity.total_tools).toBe(22);
+    expect(report.catalog_identity.total_tools).toBe(23);
   });
 
   it("[P0-HONESTY] rejects silence, single-impact audio, flat images, and uniform RGB video without fabricated measurements", async () => {
@@ -1274,6 +1349,16 @@ write_wav(${JSON.stringify(oneClickWav)}, one, sr)
       execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-f", "lavfi", "-i", "color=c=0x907060:s=160x120:r=24:d=2.0", "-pix_fmt", "yuv420p", uniformMp4]);
 
       const session = new PhysicalSession();
+
+      const quietRoom = await session.executeTool("measure_room_rt60", {
+        path: silenceWav, output_dir: tmp, detail: "complete",
+      });
+      if (!quietRoom.ok) throw new Error("Cannot process quiet audio");
+      const quiet = physicalEvidenceSchema.parse(quietRoom.value.evidence);
+      expect(quiet.normalized_result).toMatchObject({
+        signal_status: "insufficient_signal", rt60_s: null, edt_s: null, room_treatment: null,
+      });
+      expect(quiet.measurements).toHaveLength(0);
 
       const resSilence = await session.executeTool("solve_rigid_body_acoustics", { path: silenceWav, output_dir: tmp });
       expect(resSilence.ok).toBe(true);

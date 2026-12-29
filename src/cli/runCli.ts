@@ -75,7 +75,7 @@ const renderBannerHelp = (): string => {
     "  real pair [--port 8788] [--tls]             Start Smartphone Camera & Sensor Probe Gateway with QR Code",
     "  real setup [--dry-run] [--yes] [--client]   Register REAL MCP in Claude Code / Codex / Cursor",
     "  real doctor [--json]                        Run production stdio MCP & physics bridge health check",
-    "  real catalog [--json]                       Inspect 22-tool catalog identity hash & families",
+    "  real catalog [--json]                       Inspect tool catalog identity hash & families",
     "  real mcp [--http --port 8790]               Run MCP server (stdio default, or Streamable HTTP)",
     "  real <physical-command> [path] [--options]  Run any physical solver directly from CLI",
     "  real --version                              Print version",

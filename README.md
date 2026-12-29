@@ -12,7 +12,7 @@ Measure a bouncing ball's height from sound, predict the next impact before it l
 [![CI](https://img.shields.io/github/actions/workflow/status/chatjesus/rea-life/ci.yml?branch=main&style=for-the-badge&label=CI)](https://github.com/chatjesus/rea-life/actions/workflows/ci.yml)
 [![MIT License](https://img.shields.io/badge/License-MIT-18f29c?style=for-the-badge)](LICENSE)
 
-[![MCP Server](https://img.shields.io/badge/MCP-74.7%25%20smaller%20wire%20payload-18f29c?style=flat-square)](server.json)
+[![MCP Server](https://img.shields.io/badge/MCP-75.8%25%20smaller%20wire%20payload-18f29c?style=flat-square)](server.json)
 [![Glama MCP Server](https://glama.ai/mcp/servers/chatjesus/rea-life/badges/score.svg)](https://glama.ai/mcp/servers/chatjesus/rea-life)
 [![Hugging Face Space](https://img.shields.io/badge/Hugging%20Face-Mirror%20Space-ffb020?style=flat-square)](https://huggingface.co/spaces/chatjesus/rea-life)
 [![Paper PDF](https://img.shields.io/badge/Paper%20PDF-REAL--Bench--15%20(16%2F16)-00f0ff?style=flat-square)](paper/real_arxiv_preprint.pdf)
@@ -34,12 +34,12 @@ Measure a bouncing ball's height from sound, predict the next impact before it l
 
 When you pass compressed 24–30 fps video or audio straight to a multimodal LLM and ask quantitative physical questions, frame tokenizers alias away sub-millisecond timing and models guess plausible-looking numbers.
 
-**REAL** bridges commodity smartphone sensors (`50 kHz` CMOS row readout, `48 kHz` LinearPCM audio, `200 Hz` IMU) and **15 deterministic Python 3 stdlib + FFmpeg physics solvers** into one **CLI, Desktop/Mobile Studio, and progressive MCP server** for Claude Code, Codex, and Cursor:
+**REAL** bridges commodity smartphone sensors (`50 kHz` CMOS row readout, `48 kHz` LinearPCM audio, `200 Hz` IMU) and **16 deterministic Python 3 stdlib + FFmpeg physics solvers** into one **CLI, Desktop/Mobile Studio, and progressive MCP server** for Claude Code, Codex, and Cursor:
 
 - **Zero heavy ML dependencies**: Pure Python 3 stdlib + `ffmpeg` pipes (~224 ms mean CPU latency, 0 GB VRAM, zero cloud uploads).
 - **Honest failure states**: Silence, single taps, flat photos, and uniform video return explicit `insufficient_signal` / `null` — never fabricated fallback numbers.
 - **Content-addressed provenance (`ev_<sha256>`)**: Separates `observed`, `derived`, and `inferred` claims with SI units, `±` uncertainty bounds, and cross-directory hash invariance (`16/16`).
-- **74.7% smaller MCP initial payload**: Live stdio `tools/list` starts with 7 hot tools (`6,088 bytes`) instead of 21 full tools (`24,040 bytes`), dynamically enabling domain solvers via `discover_tools`.
+- The default MCP `tools/list` response exposes 7 hot tools (`6,088 bytes`). The full profile exposes 22 (`25,172 bytes`). Use `discover_tools` to enable individual solvers.
 
 ---
 
@@ -76,7 +76,7 @@ Then try asking your agent:
 
 ---
 
-## 15 Local Solvers (3 Pillars)
+## 16 Local Solvers (3 Pillars)
 
 ### Pillar I — High-Frequency Sensor Physics VLMs Cannot See
 | Solver | What It Computes Locally | CLI Example |
@@ -84,8 +84,11 @@ Then try asking your agent:
 | **`solve_rigid_body_acoustics`** | 48kHz bounce apex heights ($h = g\Delta t^2/8$), restitution ($e$), and 4th-impact prediction | `node scripts/real.mjs solve-rigid-body-acoustics examples/bouncing_ball_e075.wav` |
 | **`decode_rolling_shutter`** | Single-photo CMOS scanline band demodulation & IEEE 1789 flicker assessment | `node scripts/real.mjs decode-rolling-shutter examples/pwm_480hz_screen.png` |
 | **`analyze_vibro_acoustics`** | Mechanical watch timegrapher (BPH & s/day drift), tap tomography resonance, RPM tachometer | `node scripts/real.mjs analyze-vibro-acoustics examples/watch_escapement_28800bph.wav --mode watch_timegrapher` |
+| **`measure_room_rt60`** | Broadband reverberation and early decay times (s) with a Schroeder decay plot | `node scripts/real.mjs measure-room-rt60 examples/room_decay_450ms.wav --json` |
 | **`measure_rppg_pulse`** | Wang et al. POS chrominance projection optical pulse demo (rejects low-SNR frames) | `node scripts/real.mjs measure-rppg-pulse examples/rppg_72bpm_pulse.mp4` |
 | **`analyze_card_riffle`** | Synchronized 3-panel frame + 48kHz audio burst tabletop kinematics | `node scripts/real.mjs analyze-card-riffle examples/card_riffle_demo.mp4` |
+
+For `measure_room_rt60`, use a 48 kHz, 16-bit mono or stereo PCM WAV (or the audio stream of a `.real` capture, up to 12 s). Record one isolated clap and keep recording into quiet background. Avoid clipping and automatic gain. The solver sums channel energies, estimates steady noise from the last eighth (at most 100 ms), and integrates backwards in 1 ms steps. [T20 and EDT](https://pmc.ncbi.nlm.nih.gov/articles/PMC6375510/) extrapolate separate −5 to −25 dB and 0 to −10 dB fits to 60 dB. A missing fit stays null. The ± value describes sensitivity to timing resolution and slope changes within the fit. Repeat at several locations before acting on any room treatment suggestion. Pass `--target-rt60-s` to compare with your own goal.
 
 ### Pillar II — Zero-Hallucination Document & Archival Optics
 | Solver | What It Computes Locally | CLI Example |
@@ -116,10 +119,10 @@ npm run benchmark
 ```
 
 - **Synthetic Regression Suite (`REAL-Bench-15`)**: `16/16` analytical checks pass; `16/16 (100%)` cross-directory `ev_<sha256>` hash invariance; `223.8 ms` mean / `223.8 ms` median CPU latency.
-- **Measured Live MCP Wire Savings**: `24,040 bytes` (21 tools, `REAL_MCP_TOOL_CATALOG_PROFILE=full`) → `6,088 bytes` (7 initial tools, default `hot-cold`) = **74.7% serialized JSON byte reduction**.
+- The [published benchmark](paper/benchmark_results.json) records the original 21-tool profile. Run the benchmark above to measure the live catalog.
 - **Important Real-World Limitations**:
   - `REAL-Bench-15` uses synthetic fixtures generated by `scripts/generate-examples.py` to test mathematical correctness deterministically; real smartphone recordings introduce room reverb, soft surfaces, curved paper shreds, and uncalibrated CMOS readout times (`sensor_readout_ms`).
-  - All 15 solvers intentionally use classical DSP and projective geometry rather than gigabyte neural weights. When a signal falls below physical detection thresholds (silence, flat image, low chrominance SNR), REAL reports `insufficient_signal` / `null` instead of guessing.
+  - All 16 solvers intentionally use classical DSP and projective geometry rather than gigabyte neural weights. When a signal falls below physical detection thresholds (silence, flat image, low chrominance SNR), REAL reports `insufficient_signal` / `null` instead of guessing.
 
 ---
 
@@ -127,5 +130,5 @@ npm run benchmark
 
 - Inspired by the clean-architecture MCP microkernel of [morluto/rea](https://github.com/morluto/rea), extended from software binaries to physical-world smartphone sensors.
 - Full technical write-up, equations, and BibTeX citation: [paper/PAPER_FULL.md](paper/PAPER_FULL.md) · [CITATION.cff](CITATION.cff).
-- Want to add a new zero-dependency physical solver (e.g., room RT60 clap acoustics, lens MTF50 sharpness, burst super-resolution)? Check open [Issues #1–#4](https://github.com/chatjesus/rea-life/issues) and [Discussions](https://github.com/chatjesus/rea-life/discussions).
+- Want to add a new zero-dependency physical solver (e.g., lens MTF50 sharpness, burst super-resolution)? Check open [Issues #1–#4](https://github.com/chatjesus/rea-life/issues) and [Discussions](https://github.com/chatjesus/rea-life/discussions).
 - Security & authorized-use policy: [SECURITY.md](SECURITY.md) · [DISCLAIMER.md](DISCLAIMER.md). MIT License.

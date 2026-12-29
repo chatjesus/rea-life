@@ -356,6 +356,7 @@ export class PhysicalSession {
       case "decode_rolling_shutter":
       case "enhance_optical_forensics":
       case "measure_rppg_pulse":
+      case "measure_room_rt60":
       case "reverse_guitar_tab":
       case "analyze_vibro_acoustics": {
         const targetRes = await this.resolveTarget(
@@ -371,6 +372,7 @@ export class PhysicalSession {
           "format_id_photo",
           "enhance_optical_forensics",
           "measure_rppg_pulse",
+          "measure_room_rt60",
           "reverse_guitar_tab",
         ]);
         const defaultConfidence: EpistemicConfidence = derivedOps.has(name)
